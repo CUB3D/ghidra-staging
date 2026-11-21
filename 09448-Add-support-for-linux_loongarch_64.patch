@@ -117,10 +117,10 @@ index aed563d233..f3f54c130f 100755
  	echo "Unsupported platform: $OS $ARCH"
  	exit -1	
 diff --git a/Ghidra/Features/Decompiler/buildNatives.gradle b/Ghidra/Features/Decompiler/buildNatives.gradle
-index d1a4eca400..f03fc1d3cb 100644
+index 8c77bd194f..a35f216f25 100644
 --- a/Ghidra/Features/Decompiler/buildNatives.gradle
 +++ b/Ghidra/Features/Decompiler/buildNatives.gradle
-@@ -191,6 +191,7 @@ def targetPlatforms_bfd = [
+@@ -180,6 +180,7 @@ def targetPlatforms_bfd = [
  	"freebsd_arm_64",
  	"freebsd_x86_64",
  	"linux_arm_64",

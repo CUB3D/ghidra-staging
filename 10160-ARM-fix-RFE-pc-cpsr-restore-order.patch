@@ -21,7 +21,7 @@ keep the RFEIA/RFEIB order fix.
  2 files changed, 12 insertions(+), 12 deletions(-)
 
 diff --git a/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc b/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc
-index baa69fad58..7ad9ac24b4 100644
+index c4c8591822..c0a5e7f18a 100644
 --- a/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc
 +++ b/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc
 @@ -9702,9 +9702,9 @@ macro BitReverse(val) {
@@ -49,7 +49,7 @@ index baa69fad58..7ad9ac24b4 100644
    BranchWritePC(dest & 0xfffffffe); # Simple branch, mask off the last bit
    return [pc];
 diff --git a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
-index 4d44528533..5a150db44e 100644
+index 5df03199e7..74fb6b1ddd 100644
 --- a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
 +++ b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
 @@ -2606,9 +2606,9 @@ SetMode: "#"^31  is c0004=0x1f  { setSystemMode(); }

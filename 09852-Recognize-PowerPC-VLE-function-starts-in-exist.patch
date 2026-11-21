@@ -15,10 +15,10 @@ Remove AI-generated unit test changes from the submitted diff per Ghidra contrib
  2 files changed, 75 insertions(+)
 
 diff --git a/Ghidra/Features/BytePatterns/src/main/java/ghidra/app/analyzers/FunctionStartAnalyzer.java b/Ghidra/Features/BytePatterns/src/main/java/ghidra/app/analyzers/FunctionStartAnalyzer.java
-index 82d0d1beaf..88b1470dd6 100644
+index d0f3a7f51e..412c0c3eab 100644
 --- a/Ghidra/Features/BytePatterns/src/main/java/ghidra/app/analyzers/FunctionStartAnalyzer.java
 +++ b/Ghidra/Features/BytePatterns/src/main/java/ghidra/app/analyzers/FunctionStartAnalyzer.java
-@@ -205,6 +205,10 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
+@@ -210,6 +210,10 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
  		private boolean isThunk = false;    // true if this function should be turned into a thunk
  		private boolean noreturn = false;   // true to set function non-returning
  		private java.util.regex.Pattern sectionNamePattern = null;  // required section name as a regex pattern
@@ -29,7 +29,7 @@ index 82d0d1beaf..88b1470dd6 100644
  		boolean validFunction = false;      // must be defined at a function
  		private boolean contiguous = true;  // require validcode instructions be contiguous
  
-@@ -221,6 +225,24 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
+@@ -226,6 +230,24 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
  		}
  
  		protected boolean checkPreRequisites(Program program, Address addr) {
@@ -54,7 +54,7 @@ index 82d0d1beaf..88b1470dd6 100644
  			// check required section name
  			if (sectionNamePattern != null) {
  				MemoryBlock block = program.getMemory().getBlock(addr);
-@@ -562,12 +584,49 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
+@@ -567,12 +589,49 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
  		}
  
  		protected void restoreXmlAttributes(XmlElement el) {
@@ -104,7 +104,7 @@ index 82d0d1beaf..88b1470dd6 100644
  					case "after":
  						afterName = attrValue;
  						if (afterName.startsWith("func")) {
-@@ -676,6 +735,8 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
+@@ -681,6 +740,8 @@ public class FunctionStartAnalyzer extends AbstractAnalyzer implements PatternFa
  						Msg.error(this, "Unknown Patten option: " + attrName + " = " + attrValue);
  				}
  			}

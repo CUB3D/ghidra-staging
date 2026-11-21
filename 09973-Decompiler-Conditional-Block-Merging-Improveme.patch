@@ -1,57 +1,42 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: hay-mon <234499490+hay-mon@users.noreply.github.com>
-Date: Tue, 20 Oct 2026 15:13:50 +0100
+Date: Fri, 20 Nov 2026 16:28:00 +0000
 Subject: [PATCH] 09973: Decompiler: Conditional Block Merging Improvements
 
 Relax restrictions around the merging of related conditional blocks.
 ---
- .../Decompiler/src/decompile/cpp/block.cc     |  50 +-
- .../src/decompile/cpp/blockaction.cc          |  15 +-
- .../Decompiler/src/decompile/cpp/condexe.cc   | 517 ++++--------------
- .../src/decompile/cpp/funcdata_block.cc       | 389 ++++++++-----
- .../src/decompile/cpp/include/ghidra/block.hh |   2 +-
- .../decompile/cpp/include/ghidra/condexe.hh   |  74 +--
- .../decompile/cpp/include/ghidra/funcdata.hh  |  76 ++-
+ .../Decompiler/certification.manifest         |   1 +
+ .../Decompiler/src/decompile/cpp/block.cc     |  27 -
+ .../src/decompile/cpp/blockaction.cc          |  26 +-
+ .../Decompiler/src/decompile/cpp/condexe.cc   | 541 ++++-------------
+ .../src/decompile/cpp/funcdata_block.cc       | 553 +++++++++++++-----
+ .../src/decompile/cpp/include/ghidra/block.hh |   1 -
+ .../decompile/cpp/include/ghidra/condexe.hh   | 153 +++--
+ .../decompile/cpp/include/ghidra/funcdata.hh  |  93 ++-
  .../src/decompile/cpp/include/ghidra/op.hh    |   2 +-
  .../decompile/cpp/include/ghidra/varnode.hh   |   2 +-
  .../src/decompile/cpp/ruleaction.cc           |  19 +-
- 10 files changed, 480 insertions(+), 666 deletions(-)
+ .../src/decompile/datatests/condexe1.xml      |  33 ++
+ 12 files changed, 759 insertions(+), 692 deletions(-)
+ create mode 100644 Ghidra/Features/Decompiler/src/decompile/datatests/condexe1.xml
 
+diff --git a/Ghidra/Features/Decompiler/certification.manifest b/Ghidra/Features/Decompiler/certification.manifest
+index e8296dfe5b..4d14fe5c88 100644
+--- a/Ghidra/Features/Decompiler/certification.manifest
++++ b/Ghidra/Features/Decompiler/certification.manifest
+@@ -30,6 +30,7 @@ src/decompile/datatests/concatsplit.xml||GHIDRA||||END|
+ src/decompile/datatests/condconst.xml||GHIDRA||||END|
+ src/decompile/datatests/condconst2.xml||GHIDRA||||END|
+ src/decompile/datatests/condconstsub.xml||GHIDRA||||END|
++src/decompile/datatests/condexe1.xml||GHIDRA||||END|
+ src/decompile/datatests/condexesub.xml||GHIDRA||||END|
+ src/decompile/datatests/condmulti.xml||GHIDRA||||END|
+ src/decompile/datatests/convert.xml||GHIDRA||||END|
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/block.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/block.cc
-index 1359ccae53..f0b76f64d3 100644
+index 1359ccae53..d75c27ad6d 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/block.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/block.cc
-@@ -1337,6 +1337,29 @@ void BlockGraph::printRawImpliedGoto(ostream &s,const FlowBlock *nextBlock) cons
-   list.back()->printRawImpliedGoto(s, nextBlock);
- }
- 
-+void BlockGraph::printInfo(ostream &s) const
-+
-+{
-+  vector<FlowBlock *>::const_iterator iter;
-+
-+  for(auto i = list.begin(); i != list.end();++i) {
-+    FlowBlock *bl = *i;
-+    bl->printShortHeader(s);
-+    s << " idom: " << ((int4)(bl->getImmedDom() != (FlowBlock *)0 ? bl->getImmedDom()->getIndex() : -1));
-+    s << " in: ";
-+    for (auto j = bl->intothis.begin(); j != bl->intothis.end(); j++) {
-+      BlockEdge be = *j;
-+      s << be.point->getIndex() << ' ';
-+    }
-+    s << "out:";
-+    for (auto j = bl->outofthis.begin(); j != bl->outofthis.end(); j++) {
-+      BlockEdge be = *j;
-+      s << ' ' << be.point->getIndex();
-+    }
-+    s << endl;
-+  }
-+}
-+
- PcodeOp *BlockGraph::firstOp(void) const
- 
- {
-@@ -1580,33 +1603,6 @@ void BlockGraph::removeFromFlow(FlowBlock *bl)
+@@ -1580,33 +1580,6 @@ void BlockGraph::removeFromFlow(FlowBlock *bl)
    }
  }
  
@@ -86,19 +71,30 @@ index 1359ccae53..f0b76f64d3 100644
  /// exactly one input.  The output FlowBlock is removed and any outgoing edges
  /// it has become outgoing edge of the given FlowBlock.  The output FlowBlock
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/blockaction.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/blockaction.cc
-index c7f9e2af6c..516e4286e6 100644
+index c7f9e2af6c..a6deef4170 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/blockaction.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/blockaction.cc
-@@ -2334,7 +2334,7 @@ int4 ActionRevertISC::apply(Funcdata &data)
+@@ -2334,7 +2334,18 @@ int4 ActionRevertISC::apply(Funcdata &data)
  
    // Duplicate merged nodes
    for(int4 i=0;i<splitedge.size();++i) {
 -    data.nodeSplit(retnode[i],splitedge[i]);
-+    data.nodeSplit(retnode[i],splitedge[i],-1);
++    BlockBasic *retbb = retnode[i];
++    int4 in = retbb->sizeIn();
++    BlockBasic *newbb = data.nodeSplit(retbb,splitedge[i],-1);
++    const vector<pair<PcodeOp *,PcodeOp *>> ops = CloneOp::cloneBlock(retbb, newbb);
++
++    // Rework control-flow
++    InputOpCorrector icorr(data,{splitedge[i]},in);
++    BlockSplitOutputOpCorrector ocorr(data,retbb,newbb);
++    for(vector<pair<PcodeOp *,PcodeOp *>>::const_iterator iter=ops.begin();iter!=ops.end();++iter) {
++      icorr.correct(iter->first,iter->second);
++      ocorr.correct(iter->first,iter->second);
++    }
      count += 1;
  
      // After nodeSplit() calls structureReset(), sblocks will be cleared so we need
-@@ -2466,7 +2466,18 @@ int4 ActionReturnSplit::apply(Funcdata &data)
+@@ -2466,7 +2477,18 @@ int4 ActionReturnSplit::apply(Funcdata &data)
    }
  
    for(int4 i=0;i<splitedge.size();++i) {
@@ -106,7 +102,7 @@ index c7f9e2af6c..516e4286e6 100644
 +    BlockBasic *retbb = retnode[i];
 +    int4 in = retbb->sizeIn();
 +    BlockBasic *newbb = data.nodeSplit(retbb,splitedge[i],-1);
-+    vector<pair<PcodeOp *,PcodeOp *>> ops = CloneOp::cloneBlock(retbb, newbb);
++    const vector<pair<PcodeOp *,PcodeOp *>> ops = CloneOp::cloneBlock(retbb, newbb);
 +
 +    // Rework control-flow
 +    InputOpCorrector icorr(data,{splitedge[i]},in);
@@ -119,23 +115,26 @@ index c7f9e2af6c..516e4286e6 100644
  #ifdef BLOCKCONSISTENT_DEBUG
      if (!data.getBasicBlocks().isConsistent())
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/condexe.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/condexe.cc
-index 7d8645e99e..03172f09d7 100644
+index 7d8645e99e..3cb2413f70 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/condexe.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/condexe.cc
-@@ -19,485 +19,188 @@ namespace ghidra {
+@@ -19,485 +19,204 @@ namespace ghidra {
  
  /// \brief Calculate boolean array of all address spaces that have had a heritage pass run.
  ///
 -/// Used to test if all the links out of the iblock have been calculated.
+-void ConditionalExecution::buildHeritageArray(void)
 +/// Used to test if all the links out of the \b c2block have been calculated.
- void ConditionalExecution::buildHeritageArray(void)
++/// \param f is the function
++/// \return the heritage array
++const vector<bool> ConditionalExecution::buildHeritageArray(Funcdata &f)
  
  {
-   heritageyes.clear();
+-  heritageyes.clear();
 -  Architecture *glb = fd->getArch();
-+
-+  Architecture *glb = fd.getArch();
-   heritageyes.resize(glb->numSpaces(),false);
+-  heritageyes.resize(glb->numSpaces(),false);
++  Architecture *glb = f.getArch();
++  vector<bool> heritage(glb->numSpaces(),false);
 +
    for(int4 i=0;i<glb->numSpaces();++i) {
      AddrSpace *spc = glb->getSpace(i);
@@ -144,35 +143,37 @@ index 7d8645e99e..03172f09d7 100644
      if (!spc->isHeritaged()) continue;
 -    if (fd->numHeritagePasses(spc) > 0)
 -      heritageyes[index] = true;	// At least one pass has been performed on the space
-+    if (fd.numHeritagePasses(spc) > 0)
-+      heritageyes[spc->getIndex()] = true;
++    if (f.numHeritagePasses(spc) > 0)
++      heritage[spc->getIndex()] = true;
    }
- }
- 
+-}
+-
 -/// \brief Test the most basic requirements on \b iblock
-+/// \brief Test the most basic requirements for a conditional block
- ///
+-///
 -/// The block must have 2 \b in edges and 2 \b out edges and a final CBRANCH op.
 -/// \return \b true if \b iblock matches basic requirements
 -bool ConditionalExecution::testIBlock(void)
-+/// The block must have 2 \b out edges and a final CBRANCH op.
-+/// \return \b true if the condition block matches basic requirements
-+bool ConditionalExecution::isCondBlock(FlowBlock *fb)
  
- {
+-{
 -  if (iblock->sizeIn() != 2) return false;
 -  if (iblock->sizeOut() != 2) return false;
 -  cbranch = iblock->lastOp();
 -  if (cbranch == (PcodeOp *)0) return false;
 -  if (cbranch->code() != CPUI_CBRANCH) return false;
 -  return true;
--}
--
++  return heritage;
+ }
+ 
 -/// \return \b true if configuration between \b initblock and \b iblock is correct
 -bool ConditionalExecution::findInitPre(void)
-+  if (fb->sizeOut() != 2) return false;
++/// \brief Test the common requirements for a conditional block
++///
++/// The block must have 2 \b out edges and a final CBRANCH op.
++/// \param fb is the conditional block candidate
++/// \return \b true if the condition block matches requirements
++bool ConditionalExecution::isCondBlock(FlowBlock *fb)
  
--{
+ {
 -  FlowBlock *tmp = iblock->getIn(prea_inslot);
 -  FlowBlock *last = iblock;
 -  while((tmp->sizeOut()==1)&&(tmp->sizeIn()==1)) {
@@ -186,7 +187,8 @@ index 7d8645e99e..03172f09d7 100644
 -    tmp = tmp->getIn(0);
 -  if (tmp != initblock) return false;
 -  if (initblock == iblock) return false;
--
++  if (fb->sizeOut() != 2) return false;
+ 
 -  init2a_true =  (initblock->getTrueOut() == last);
 -
 -  return true;
@@ -199,10 +201,10 @@ index 7d8645e99e..03172f09d7 100644
 -/// complementary values.
 -/// \return \b true if the conditions are correlated
 -bool ConditionalExecution::verifySameCondition(void)
-+// \brief Test the most basic requirements on \b c2block
++// \brief Test the requirements for the \b c2block
 +///
 +/// The block must have at least 2 \b in edges, 2 \b out edges and a final CBRANCH op.
-+/// \return \b true if \b c2block matches basic requirements
++/// \return \b true if \b c2block matches requirements
 +bool ConditionalExecution::isCond2(void)
  
  {
@@ -227,10 +229,8 @@ index 7d8645e99e..03172f09d7 100644
 -/// \param op is the given PcodeOp reading the Varnode
 -/// \return \b false if it is not possible to move the defining op (because of the given op)
 -bool ConditionalExecution::testMultiRead(Varnode *vn,PcodeOp *op)
-+/// \return \b true if \b c1block is exists and matches basic requirements
-+bool ConditionalExecution::findCond1(void)
- 
- {
+-
+-{
 -  if (op->getParent() == iblock) {
 -    if (op->code() == CPUI_COPY || op->code() == CPUI_SUBPIECE) // The copy-like tested separately
 -      return true;		// If the COPY's output reads can be altered, then -vn- can be altered
@@ -241,22 +241,20 @@ index 7d8645e99e..03172f09d7 100644
 -  }
 -  return true;
 -}
-+  int4 in = c2block->sizeIn();
-+  vector<FlowBlock *> fb(in);
-+  for(int4 i=0;i<in;++i)
-+    fb[i] = c2block->getIn(i);
- 
+-
 -/// The given Varnode is defined by an operation in \b iblock which must be removed.
 -/// Test if this is possible/advisable given a specific p-code op that reads the Varnode
 -/// \param vn is the given Varnode
 -/// \param op is the given PcodeOp reading the Varnode
 -/// \return \b false if it is not possible to move the defining op (because of the given op)
 -bool ConditionalExecution::testOpRead(Varnode *vn,PcodeOp *op)
-+  c1block = (BlockBasic *)FlowBlock::findCommonBlock(fb);
-+  if (c1block == (BlockBasic *)0) return false;
-+  if (c1block == c2block) return false;
++/// \brief Find an appropriate \b c1block for the provided \b c2block
++///
++/// The block must have 2 \b out edges, a final CBRANCH op and dominate all \b c2block in edges.
++/// \return \b true if \b c1block exists and matches the requirements
++bool ConditionalExecution::findCond1(void)
  
--{
+ {
 -  if (op->getParent() == iblock) return true;
 -  PcodeOp *writeOp = vn->getDef();
 -  OpCode opc = writeOp->code();
@@ -277,11 +275,19 @@ index 7d8645e99e..03172f09d7 100644
 -  }
 -  return false;
 -}
--
++  int4 in = c2block->sizeIn();
++  vector<FlowBlock *> fb(in);
++  for(int4 i=0;i<in;++i)
++    fb[i] = c2block->getIn(i);
+ 
 -/// \param inbranch is the iblock incoming branch to pullback through
 -/// \return the output of the previous pullback op, or null
 -Varnode *ConditionalExecution::findPullback(int4 inbranch)
--
++  c1block = (BlockBasic *)FlowBlock::findCommonBlock(fb);
++  // No dominator for c2block found
++  if (c1block == (BlockBasic *)0) return false;
++  if (c1block == c2block) return false;
+ 
 -{
 -  while(pullback.size() <= inbranch)
 -    pullback.push_back((Varnode *)0);
@@ -368,9 +374,10 @@ index 7d8645e99e..03172f09d7 100644
 -/// \param bl is the basic block of the read
 -/// \return the replacement Varnode
 -Varnode *ConditionalExecution::resolveRead(PcodeOp *op,BlockBasic *bl)
-+/// \param op is the PcodeOp within \b c2block to test
++/// Check if a given \b c2block op can be duplicated
++/// \param op is the PcodeOp to test
 +/// \return \b true if it the PcodeOp can be duplicated
-+bool ConditionalExecution::canDuplicate(PcodeOp *op)
++bool ConditionalExecution::canDuplicate(const PcodeOp *op)
  
  {
 -  Varnode *res;
@@ -379,7 +386,7 @@ index 7d8645e99e..03172f09d7 100644
 -    // Figure what side of -iblock- we came through
 -    int4 slot = (bl->getInRevIndex(0) == posta_outslot) ? camethruposta_slot : 1-camethruposta_slot;
 -    res = resolveIblockRead(op,slot);
-+  Varnode *ovn = op->getOut();
++  const Varnode *ovn = op->getOut();
 +  if (ovn != (Varnode *)0) {
 +    //if (ovn->isAddrTied()) return false;
 +    if (ovn->hasNoDescend() && (!heritageyes[ovn->getSpace()->getIndex()]))
@@ -388,19 +395,14 @@ index 7d8645e99e..03172f09d7 100644
 -  else
 -    res = getNewMulti(op,bl);
 -  return res;
-+
-+  return CloneOp::canClone(op);
- }
+-}
  
 -/// \param op is the \b iblock op whose output is being read
 -/// \param inbranch is the known direction of the reading op
 -/// \return the replacement Varnode to use for the read
 -Varnode *ConditionalExecution::resolveIblockRead(PcodeOp *op,int4 inbranch)
-+/// Set up for testing ConditionalExecution on multiple c2blocks
-+/// \param f is the function to do testing on
-+ConditionalExecution::ConditionalExecution(Funcdata &f) : fd(f)
- 
- {
+-
+-{
 -  if (op->code() == CPUI_COPY) {
 -    Varnode *vn = op->getIn(0);
 -    if (!vn->isWritten())
@@ -418,7 +420,7 @@ index 7d8645e99e..03172f09d7 100644
 -    return pullbackOp(op, inbranch);
 -  }
 -  throw LowlevelError("Conditional execution: Illegal op in iblock");
-+  buildHeritageArray();
++  return CloneOp::canClone(op);
  }
  
 -/// \brief Get the replacement Varnode for the output of a MULTIEQUAL in the \b iblock, given the op reading it
@@ -429,6 +431,7 @@ index 7d8645e99e..03172f09d7 100644
 -/// \return the Varnode to use as a replacement
 -Varnode *ConditionalExecution::getMultiequalRead(PcodeOp *op,PcodeOp *readop,int4 slot)
 +/// The given block is tested as a possible \b c2block.
++/// \param bb the block being tested
 +/// \return \b true if flow can be modified
 +bool ConditionalExecution::trial(BlockBasic *bb)
  
@@ -539,11 +542,11 @@ index 7d8645e99e..03172f09d7 100644
 -    iter = vn->beginDescend();
 -  }
 -}
- 
+-
 -/// \param op is the PcodeOp within \b iblock to test
 -/// \return \b true if it is removable
 -bool ConditionalExecution::testRemovability(PcodeOp *op)
--
+ 
 -{
 -  list<PcodeOp *>::const_iterator iter;
 -  PcodeOp *readop;
@@ -615,23 +618,30 @@ index 7d8645e99e..03172f09d7 100644
 -      return false;
 +  // Remove the final branch before splitting
 +  fd.opDestroy(c2block->lastOp());
-+  BlockBasic *newbb = fd.nodeSplit(c2block,inset,flip);
-+  vector<pair<PcodeOp *,PcodeOp *>> ops = CloneOp::cloneBlock(c2block, newbb);
 +
-+  // Rework control-flow
-+  InputOpCorrector icorr(fd,inset,in);
-+  BlockSplitOutputOpCorrector ocorr(fd,c2block,newbb);
-+  for(vector<pair<PcodeOp *,PcodeOp *>>::const_iterator iter=ops.begin();iter!=ops.end();++iter) {
-+    icorr.correct(iter->first,iter->second);
-+    ocorr.correct(iter->first,iter->second);
++  // Attempt pullback
++  BlockOpPullback pb {fd,c2block,c1block};
++  list<PcodeOp *>::iterator iter = c2block->beginOp();
++  while(iter!=c2block->endOp()) {
++    PcodeOp *op = *iter;
++    if (!pb.moveable(op)) {
++      iter++;
++      continue;
++    }
++    fd.opUninsert(op);
++    fd.opInsertEnd(op,c1block);
++    iter = c2block->beginOp();
    }
 -  return true;
 -}
--
+ 
 -/// Set up for testing ConditionalExecution on multiple iblocks
 -/// \param f is the function to do testing on
 -ConditionalExecution::ConditionalExecution(Funcdata *f)
--
++  BlockBasic *newbb = fd.nodeSplit(c2block,inset,flip);
++  // Clone the block
++  const vector<pair<PcodeOp *,PcodeOp *>> ops = CloneOp::cloneBlock(c2block,newbb);
+ 
 -{
 -  fd = f;
 -  buildHeritageArray();	// Cache an array depending on the particular heritage pass
@@ -674,6 +684,13 @@ index 7d8645e99e..03172f09d7 100644
 -    fd->opDestroy(op);	// Then destroy op
 -  } while(notdone);
 -  fd->removeFromFlowSplit(iblock,(posta_outslot != camethruposta_slot));
++  // Rework control-flow
++  InputOpCorrector icorr(fd,inset,in);
++  BlockSplitOutputOpCorrector ocorr(fd,c2block,newbb);
++  for(vector<pair<PcodeOp *,PcodeOp *>>::const_iterator iter=ops.begin();iter!=ops.end();++iter) {
++    icorr.correct(iter->first,iter->second);
++    ocorr.correct(iter->first,iter->second);
++  }
  }
  
  int4 ActionConditionalExe::apply(Funcdata &data)
@@ -694,7 +711,6 @@ index 7d8645e99e..03172f09d7 100644
 -    changethisround = false;
 -    for(i=0;i<bblocks.getSize();++i) {
 +  ConditionalExecution condexe(data);
-+
 +  while (true) {
 +    const BlockGraph &bblocks(data.getBasicBlocks());
 +    int4 prev_count = count;
@@ -719,10 +735,10 @@ index 7d8645e99e..03172f09d7 100644
  }
  
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc
-index d069889461..45aee2afd3 100644
+index d069889461..9b4da774ba 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc
-@@ -838,73 +838,74 @@ BlockBasic *Funcdata::nodeJoinCreateBlock(BlockBasic *block1,BlockBasic *block2,
+@@ -838,73 +838,75 @@ BlockBasic *Funcdata::nodeJoinCreateBlock(BlockBasic *block1,BlockBasic *block2,
  /// A copy of the block is made, inheriting the same \e out edges but only the
  /// one indicated \e in edge, which is removed from the original block.
  /// Other data-flow is \b not affected.
@@ -778,6 +794,7 @@ index d069889461..45aee2afd3 100644
 -void Funcdata::nodeSplit(BlockBasic *b,int4 inedge)
 +/// \param inedges are the indexes of the input edges to move to the duplicate block
 +/// \param outedge is the index of the output edge to move to the duplicate block
++/// \return the new basic block
 +BlockBasic *Funcdata::nodeSplit(BlockBasic *b,const vector<int4> &inedges,int4 outedge)
  
 -{ // Split node b along inedge
@@ -842,7 +859,7 @@ index d069889461..45aee2afd3 100644
  }
  
  /// \brief Switch an outgoing edge from the given \e source block to flow into another block
-@@ -951,14 +952,14 @@ void Funcdata::spliceBlockBasic(BlockBasic *bl)
+@@ -951,14 +953,14 @@ void Funcdata::spliceBlockBasic(BlockBasic *bl)
      // Move ops into -bl-
      for(iter=outbl->beginOp();iter!=outbl->endOp();++iter) {
        PcodeOp *op = *iter;
@@ -860,7 +877,7 @@ index d069889461..45aee2afd3 100644
    bblocks.spliceBlock(bl);
    structureReset();
  }
-@@ -967,44 +968,82 @@ void Funcdata::spliceBlockBasic(BlockBasic *bl)
+@@ -967,44 +969,82 @@ void Funcdata::spliceBlockBasic(BlockBasic *bl)
  /// In the case of a \e branch, the p-code op is not cloned and null is returned.
  /// \param op is the given PcodeOp
  /// \return the cloned op or null
@@ -922,7 +939,7 @@ index d069889461..45aee2afd3 100644
 +/// the cloned ops. Constants and code ref Varnodes need to be duplicated, other Varnodes are shared
 +/// between the ops. This routine also pulls an input Varnode out of original MULTIEQUAL ops and adds
 +/// it back to the cloned MULTIEQUAL ops.
-+vector<Varnode *> CloneOp::buildInputs(PcodeOp *origOp)
++const vector<Varnode *> CloneOp::buildInputs(PcodeOp *origOp)
 +
 +{
 +  vector<Varnode *> inputs(origOp->numInput());
@@ -963,7 +980,7 @@ index d069889461..45aee2afd3 100644
    uint4 vflags = opvn->getFlags();
    vflags &= (Varnode::externref | Varnode::volatil | Varnode::incidental_copy | Varnode::readonly |
        Varnode::persist | Varnode::addrtied | Varnode::addrforce | Varnode::nolocalalias | Varnode::spacebase |
-@@ -1016,98 +1055,162 @@ void CloneBlockOps::buildVarnodeOutput(PcodeOp *origOp,PcodeOp *cloneOp)
+@@ -1016,99 +1056,330 @@ void CloneBlockOps::buildVarnodeOutput(PcodeOp *origOp,PcodeOp *cloneOp)
    newvn->addlflags |= aflags;
  }
  
@@ -972,7 +989,7 @@ index d069889461..45aee2afd3 100644
 -/// \param bprime is the cloned block
 -/// \param inedge is the incoming edge index that was split on
 -void CloneBlockOps::cloneBlock(BlockBasic *b,BlockBasic *bprime,int4 inedge)
-+vector<pair<PcodeOp *,PcodeOp *>> CloneOp::cloneBlock(BlockBasic *origbb,BlockBasic *clonebb)
++const vector<pair<PcodeOp *,PcodeOp *>> CloneOp::cloneBlock(BlockBasic *origbb,BlockBasic *clonebb)
  
  {
 -  PcodeOp *origOp,*cloneOp;
@@ -1005,7 +1022,7 @@ index d069889461..45aee2afd3 100644
 -/// \param followOp is the point where the cloned ops are inserted
 -/// \return the output Varnode of the last cloned op
 -Varnode *CloneBlockOps::cloneExpression(vector<PcodeOp *> &ops,PcodeOp *followOp)
-+bool CloneOp::canClone(PcodeOp *op)
++bool CloneOp::canClone(const PcodeOp *op)
  
  {
 -  PcodeOp *origOp,*cloneOp;
@@ -1021,7 +1038,7 @@ index d069889461..45aee2afd3 100644
 +  if (op->code() == CPUI_STORE) return false;
 +
 +  for(int4 i=0;i<op->numInput();++i) {
-+    Varnode *ivn = op->getIn(i);
++    const Varnode *ivn = op->getIn(i);
 +    if (ivn->isFree() && !ivn->isInput() && !ivn->isConstant())
 +      return false;
    }
@@ -1040,25 +1057,21 @@ index d069889461..45aee2afd3 100644
 -/// it back to the cloned MULTIEQUAL ops.
 -/// \param inedge is the incoming edge index that was split on
 -void CloneBlockOps::patchInputs(int4 inedge)
++const vector<int4> InputOpCorrector::opposite(const vector<int4> &set,int4 max)
++
++{
++  vector<int4> opp;
++  for (int4 i=0;i<max;i++) {
++    if (std::find(set.begin(),set.end(),i)==set.end()) {
++      opp.emplace_back(i);
++    }
++  }
++  return opp;
++}
++
 +void InputOpCorrector::adjustMultiequal(PcodeOp *meOp,const vector<int4> &edges)
- 
- {
--  for(int4 pos=0;pos<cloneList.size();++pos) {
--    PcodeOp *origOp = cloneList[pos].origOp;
--    PcodeOp *cloneOp = cloneList[pos].cloneOp;
--    if (origOp->code() == CPUI_MULTIEQUAL) {
--      cloneOp->setNumInputs(1);	// One edge now goes into the new block
--      data.opSetOpcode(cloneOp,CPUI_COPY);
--      data.opSetInput(cloneOp,origOp->getIn(inedge),0);
--      data.opRemoveInput(origOp,inedge); // One edge is removed from original block
--      if (origOp->numInput() == 1)
--	data.opSetOpcode(origOp,CPUI_COPY);
--    }
--    else if (origOp->code() == CPUI_INDIRECT) {
--      throw LowlevelError("Can't clone INDIRECTs");
--    }
--    else if (origOp->isCall()) {
--      throw LowlevelError("Can't clone CALLs");
++
++{
 +  vector<Varnode *> inputs;
 +  for(vector<int4>::const_iterator iter=edges.begin();iter!=edges.end();++iter)
 +    inputs.emplace_back(meOp->getIn(*iter));
@@ -1081,12 +1094,204 @@ index d069889461..45aee2afd3 100644
 +  }
 +}
 +
-+FlowBlock *BlockSplitOutputOpCorrector::getDomBeforeCommon(FlowBlock *bb)
++const set<const BlockBasic *> BlockOpPullback::inbetweenBlock(BlockBasic *src, BlockBasic *dst)
+ 
+ {
+-  for(int4 pos=0;pos<cloneList.size();++pos) {
+-    PcodeOp *origOp = cloneList[pos].origOp;
+-    PcodeOp *cloneOp = cloneList[pos].cloneOp;
+-    if (origOp->code() == CPUI_MULTIEQUAL) {
+-      cloneOp->setNumInputs(1);	// One edge now goes into the new block
+-      data.opSetOpcode(cloneOp,CPUI_COPY);
+-      data.opSetInput(cloneOp,origOp->getIn(inedge),0);
+-      data.opRemoveInput(origOp,inedge); // One edge is removed from original block
+-      if (origOp->numInput() == 1)
+-	data.opSetOpcode(origOp,CPUI_COPY);
++  set<const BlockBasic *> out;
++  set<const BlockBasic *> queue { src };
++
++  set<const BlockBasic *>::iterator iter = queue.begin();
++  while (iter != queue.end()) {
++    const BlockBasic *b = *iter;
++    for(int4 i=0;i<b->sizeIn();i++) {
++      BlockBasic *add = (BlockBasic *)b->getIn(i);
++      if (add == dst) {
++        continue;
++      }
++      if (out.find(add) != out.end()) {
++        queue.emplace(add);
++        out.emplace(add);
++      }
++    }
++    queue.erase(b);
++    iter = queue.begin();
++  }
++
++  return out;
++}
++
++BlockOpPullback::BlockOpPullback(Funcdata &fd, BlockBasic *src, BlockBasic *dst) : data(fd),src(src),dst(dst),inbetween(inbetweenBlock(src, dst))
++
++{
++  if (!dst->dominates(src))
++    throw new LowlevelError("Destination does not dominate source");
++}
++
++bool BlockOpPullback::moveable(PcodeOp *srcOp)
++
++{
++  if (srcOp->getEvalType() == PcodeOp::special) {
++    // TODO: Move LOAD/STORE?
++    return false; // Don't move special ops
++  }
++
++  vector<const Varnode *> tiedList;
++  bool persist = false;
++  for(int4 i=0;i<srcOp->numInput();i++) {
++    Varnode *in = srcOp->getIn(i);
++    if (in->isWritten()) {
++      // Inputs cannot be moved past origin op
++      PcodeOp *origOp = in->getDef();
++      if (inbetween.find(origOp->getParent()) == inbetween.end())
++          return false;
+     }
+-    else if (origOp->code() == CPUI_INDIRECT) {
+-      throw LowlevelError("Can't clone INDIRECTs");
++    if (in->isAddrTied())
++      tiedList.push_back(in);
++    if (in->isPersist())
++      persist = true;
++  }
++
++  const Varnode *srcOut = srcOp->getOut();
++  // Only allow this op to be moved across a CALL in very restrictive circumstances
++  bool crossCalls = false;
++  // Check for a normal op where all inputs and output are not address tied
++  if (srcOut != (Varnode *)0 && !srcOut->isAddrTied() && !srcOut->isPersist()) {
++    if (!persist && tiedList.size() == 0)
++      crossCalls = true;
++  }
++
++  {
++    PcodeOp *op = srcOp->previousOp();
++    while (op!=(PcodeOp *)0) {
++      if (!checkOp(srcOp,op, crossCalls, tiedList))
++        return false;
++      op = op->previousOp();
+     }
+-    else if (origOp->isCall()) {
+-      throw LowlevelError("Can't clone CALLs");
++  }
++
++  set<const BlockBasic *>::iterator siter = inbetween.begin();
++  const set<const BlockBasic *>::iterator send = inbetween.end();
++  while (siter!=send) {
++    const BlockBasic *bb = *siter++;
++    list<PcodeOp *>::const_iterator biter = bb->beginOp();
++    const list<PcodeOp *>::const_iterator bend = bb->endOp();
++    while (biter!=bend) {
++      if (!checkOp(srcOp, *biter++, crossCalls, tiedList))
++        return false;
+     }
+-    else {
+-      for(int4 i=0;i<cloneOp->numInput();++i) {
+-	Varnode *origVn = origOp->getIn(i);
+-	Varnode *cloneVn;
+-	if (origVn->isConstant())
+-	  cloneVn = origVn;
+-	else if (origVn->isAnnotation())
+-	  cloneVn = data.newCodeRef(origVn->getAddr());
+-	else if (origVn->isFree())
+-	  throw LowlevelError("Can't clone free varnode");
+-	else {
+-	  if (origVn->isWritten()) {
+-	    map<PcodeOp *,PcodeOp *>::const_iterator iter = origToClone.find(origVn->getDef());
+-	    if (iter != origToClone.end()) {
+-	      cloneVn = (*iter).second->getOut();
+-	    }
+-	    else
+-	      cloneVn = origVn;
+-	  }
+-	  else
+-	    cloneVn = origVn;
+-	}
+-	data.opSetInput(cloneOp,cloneVn,i);
++  }
++
++  return true;
++}
++
++bool BlockOpPullback::checkOp(PcodeOp *srcOp, PcodeOp *op, bool crossCalls, const vector<const Varnode *> &tiedList)
++
++{
++  const Varnode *srcOut = srcOp->getOut();
++  bool addrTied = srcOut != (Varnode *)0 && !srcOut->isAddrTied();
++  if (op->getEvalType() == PcodeOp::special) {
++    switch (op->code()) {
++    case CPUI_LOAD:
++      if (!tiedList.empty())
++        return false;
++      break;
++    case CPUI_STORE:
++      if (!tiedList.empty())
++        return false;
++      if (addrTied)
++        return false;
++      break;
++    case CPUI_INDIRECT: // Let thru, deal with what's INDIRECTed around separately
++    case CPUI_SEGMENTOP:
++    case CPUI_CPOOLREF:
++    case CPUI_MULTIEQUAL:
++    case CPUI_BRANCH:
++    case CPUI_BRANCHIND:
++      break;
++    case CPUI_CALL:
++    case CPUI_CALLIND:
++    case CPUI_NEW:
++      if (!crossCalls)
++        return false;
++      break;
++    case CPUI_RETURN:
++      return false;
++    default:
++      {
++        ostringstream str;
++        str << "Not sure how to move past ";
++        str << get_opname(op->code());
++        str << '.';
++        data.warning(str.str(), op->getAddr());
+       }
++      return false;
+     }
+   }
++
++  const Varnode *opOut = op->getOut();
++  if (opOut != (Varnode*) 0) {
++    // \b op output must not overlap with \b src inputs
++    vector<const Varnode*>::const_iterator iter = tiedList.begin();
++    const vector<const Varnode*>::const_iterator end = tiedList.end();
++    while(iter != end) {
++      const Varnode *vn = *iter++;
++      if (vn->overlap(*opOut) >= 0 || opOut->overlap(*vn) >= 0)
++        return false;
++    }
++  }
++  if (addrTied) {
++    for(int4 i=0;i<op->numInput();++i) {
++      const Varnode *vn = op->getIn(i);
++      if (vn->overlap(*srcOut) >= 0 || srcOut->overlap(*vn) >= 0)
++        return false;
++    }
++  }
++  return true;
++}
++
++BlockBasic *BlockSplitOutputOpCorrector::getDomBeforeCommon(BlockBasic *bb)
 +
 +{
 +  while(bb->getImmedDom() != combb) {
-+    bb = bb->getImmedDom();
-+    if (bb == (FlowBlock *)0)
++    bb = (BlockBasic *)bb->getImmedDom();
++    if (bb == (BlockBasic *)0)
 +      break;
 +  }
 +
@@ -1132,30 +1337,7 @@ index d069889461..45aee2afd3 100644
 +    if (processed.find(op) != processed.end()) {
 +      iter++;
 +      continue;
-     }
--    else {
--      for(int4 i=0;i<cloneOp->numInput();++i) {
--	Varnode *origVn = origOp->getIn(i);
--	Varnode *cloneVn;
--	if (origVn->isConstant())
--	  cloneVn = origVn;
--	else if (origVn->isAnnotation())
--	  cloneVn = data.newCodeRef(origVn->getAddr());
--	else if (origVn->isFree())
--	  throw LowlevelError("Can't clone free varnode");
--	else {
--	  if (origVn->isWritten()) {
--	    map<PcodeOp *,PcodeOp *>::const_iterator iter = origToClone.find(origVn->getDef());
--	    if (iter != origToClone.end()) {
--	      cloneVn = (*iter).second->getOut();
--	    }
--	    else
--	      cloneVn = origVn;
--	  }
--	  else
--	    cloneVn = origVn;
--	}
--	data.opSetInput(cloneOp,cloneVn,i);
++    }
 +    processed.insert(op);
 +
 +    BlockBasic *opbb = op->getParent();
@@ -1178,7 +1360,7 @@ index d069889461..45aee2afd3 100644
 +        } else if (origbb->dominates(curbb)) {
 +          rvn = origVn;
 +        } else {
-+          BlockBasic *dombb = (BlockBasic *)getDomBeforeCommon((FlowBlock *)curbb);
++          BlockBasic *dombb = getDomBeforeCommon(curbb);
 +          if (dombb == (BlockBasic *)0) {
 +            throw LowlevelError("Not dominated by common block");
 +          }
@@ -1192,28 +1374,21 @@ index d069889461..45aee2afd3 100644
 +        }
 +
 +        read_map[curbb_i] = rvn;
-       }
++      }
 +
 +      data.opSetInput(op,rvn,i);
-     }
++    }
 +
 +    iter = origVn->beginDescend();
-   }
++  }
  }
  
+ } // End namespace ghidra
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/block.hh b/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/block.hh
-index 29308cc4e2..174cab5569 100644
+index 29308cc4e2..07c3f2dc11 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/block.hh
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/block.hh
-@@ -406,6 +406,7 @@ public:
-   virtual void scopeBreak(int4 curexit,int4 curloopexit);
-   virtual void printTree(ostream &s,int4 level) const;
-   virtual void printRaw(ostream &s) const;
-+  void printInfo(ostream &s) const;
-   void printRawImpliedGoto(ostream &s,const FlowBlock *nextBlock) const;
-   virtual void emit(PrintLanguage *lng) const { lng->emitBlockGraph(this); }
-   virtual PcodeOp *firstOp(void) const;
-@@ -424,7 +425,6 @@ public:
+@@ -424,7 +424,6 @@ public:
    void moveOutEdge(FlowBlock *blold,int4 slot,FlowBlock *blnew);	///< Move indicated \e out edge to a new FlowBlock
    void removeBlock(FlowBlock *bl);				///< Remove a FlowBlock from \b this BlockGraph
    void removeFromFlow(FlowBlock *bl);				///< Remove given FlowBlock preserving flow in \b this
@@ -1222,33 +1397,102 @@ index 29308cc4e2..174cab5569 100644
    void setStartBlock(FlowBlock *bl);		///< Set the entry point FlowBlock for \b this graph
    FlowBlock *getStartBlock(void) const;		///< Get the entry point FlowBlock
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/condexe.hh b/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/condexe.hh
-index 4aa7c6cb7b..6e8d29498e 100644
+index 4aa7c6cb7b..977e814ce1 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/condexe.hh
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/condexe.hh
-@@ -33,18 +33,6 @@ namespace ghidra {
+@@ -33,97 +33,84 @@ namespace ghidra {
  ///       BODY2
  ///    }                  }
  /// \endcode
 -/// Other similar configurations where two CBRANCHs are based on
 -/// the same condition are handled.  The main variation, referred to as a
 -/// \b directsplit in the code looks like:
--/// \code
++/// or:
+ /// \code
 -///  if (a) {                      if (a && new_boolean()) {
 -///     a = new_boolean();
 -///  }                      ==>      BODY1
 -///  if (a) {
 -///     BODY1
 -///  }                             }
--/// \endcode
++///    if (a) {           if (a) {
++///       BODY1             BODY1
++///    }          ==>     }
++///    if (!a) {          else
++///       BODY2             BODY2
++///    }                  }
+ /// \endcode
 -/// The value of 'a' doesn't need to be reevaluated if it is false.
  ///
- /// In the first scenario, there is a block where two flows come
- /// together but don't need to, as the evaluation of the boolean
-@@ -73,57 +61,25 @@ namespace ghidra {
- /// pushed into \b exitblock if they are not read in the \b posta
- /// or \b postb paths, but currently
- /// non MULTIEQUAL operations in \b iblock terminate the action.
--///
+-/// In the first scenario, there is a block where two flows come
+-/// together but don't need to, as the evaluation of the boolean
+-/// is redundant.  This block is the \b iblock.  The original
+-/// evaluation of the boolean occurs in \b initblock.  There are
+-/// two paths from here to \b iblock, called the \b prea path and \b preb path,
+-/// either of which may contain additional 1in/1out blocks.
+-/// There are also two paths out of \b iblock, \b posta, and \b postb.
+-/// The ConditionalExecution class determines if the CBRANCH in
+-/// \b iblock is redundant by determining if the boolean value is
+-/// either the same as, or the complement of, the boolean value
+-/// in \b initblock.  If the CBRANCH is redundant, \b iblock is
+-/// removed, linking \b prea to \b posta and \b preb to \b postb (or vice versa
+-/// depending on whether the booleans are complements of each other).
+-/// If \b iblock is to be removed, modifications to data-flow made
+-/// by \b iblock must be preserved.  For MULTIEQUALs in \b iblock,
+-/// reads are examined to see if they came from the \b posta path,
+-/// or the \b postb path, then the are replaced by the MULTIEQUAL
+-/// slot corresponding to the matching \b prea or \b preb branch. If
+-/// \b posta and \b postb merge at an \b exitblock, the MULTIEQUAL must
+-/// be pushed into the \b exitblock and reads which can't be
+-/// attributed to the \b posta or \b postb path are replaced by the
+-/// \b exitblock MULTIEQUAL.
++/// There is a block where two flows come together but don't need to,
++/// as the evaluation of the boolean is redundant.  This block is the
++/// \b c2block.  The original evaluation of the boolean occurs in the
++/// \b c1block. The \b true and \b false edges out of \b c1block are
++/// connected to the corresponding out edge of \b c2block separated by
++/// the contents of \b c2block.
++///
++/// For the first transformation above:
++/// \code
++///   +---------+             +---------+
++///   | c1block |             | c1block |
++///   +---------+             +---------+
++///     |!a   |a                |!a   |a
++///     |     |                 |     +-------+
++///     |   +-------+           |             |
++///     |   | BODY1 |           |         +-------+
++///     |   +-------+           |         | BODY1 |
++///     |     |                 |         +-------+
++///     |     |                 |             |
++///   +---------+         +-----------+ +-----------+
++///   | c2block |     ==> | c2block.1 | | c2block.2 |
++///   +---------+         +-----------+ +-----------+
++///     |!a   |a                |             |
++///     |     |                 |         +-------+
++///     |   +-------+           |         | BODY2 |
++///     |   | BODY2 |           |         +-------+
++///     |   +-------+           |             |
++///     |     |                 |     +-------+
++///     |     |                 |     |
++///   +---------+             +---------+
++///   |   out   |             |   out   |
++///   +---------+             +---------+
++/// \endcode
+ ///
+-/// In theory, other operations performed in \b iblock could be
+-/// pushed into \b exitblock if they are not read in the \b posta
+-/// or \b postb paths, but currently
+-/// non MULTIEQUAL operations in \b iblock terminate the action.
++/// This transformation requires adjustments to output Varnodes that
++/// descend into \b c2block.1 and \b c2block.2, and those created by
++/// the \b c2block. More specifically, any MULTIEQUAL into \b c2block
++/// will transform into a COPY - in \b c2block.1 and \b c1block.2 -
++/// containing the corresponding Varnode from the original in edge.
++/// These, along with the created output Varnodes, are propagated down
++/// their respective edges. For Varnodes with descendants in \b out
++/// (and beyond), the two paths are recombined with a MULTIEQUAL.
+ ///
 -/// In the second scenario, the boolean evaluated in \b initblock
 -/// remains unmodified along only one of the two paths out, \b prea
 -/// or \b reb.  The boolean in \b iblock (modulo complementing) will
@@ -1263,6 +1507,10 @@ index 4aa7c6cb7b..6e8d29498e 100644
 -/// slightly more complicated.  The first block along the \b posta
 -/// path is referred to as the \b posta_block, this block will
 -/// have a new block flowing into it.
++/// It is important to reduce unnecessary duplication of PcodeOps. To
++/// this effect, attempts are made to pull-back PcodeOps from
++/// \b c2block to \b c1block before the split occurs. It would
++/// also be possible to push-back PcodeOps into \b out as-well.
  class ConditionalExecution {
 -  Funcdata *fd;			///< Function being analyzed
 -  PcodeOp *cbranch;		///< CBRANCH in iblock
@@ -1279,14 +1527,8 @@ index 4aa7c6cb7b..6e8d29498e 100644
 -  vector<Varnode *> pullback;	///< Outputs of ops that have been pulled back from \b iblock for (current) Varnode
 -  vector<bool> heritageyes;	///< Boolean array indexed by address space indicating whether the space is heritaged
 +  Funcdata &fd; ///< Function being analyzed
-+
-+  vector<bool> heritageyes;
-+
-+  BlockBasic *c1block; ///< The initial block computing the boolean value
-+  BlockBasic *c2block; ///< The block where flow is (unnecessarily) coming together
-+  bool flip;
  
-   void buildHeritageArray(void);
+-  void buildHeritageArray(void);
 -  bool testIBlock(void);
 -  bool findInitPre(void);			///< Find \b initblock, based on \b iblock
 -  bool verifySameCondition(void);		///< Verify that \b initblock and \b iblock branch on the same condition
@@ -1302,23 +1544,32 @@ index 4aa7c6cb7b..6e8d29498e 100644
 -  Varnode *getReplacementRead(PcodeOp *op,BlockBasic *bl);
 -  void doReplacement(PcodeOp *op);		///< Replace the data-flow for the given PcodeOp in \b iblock
 -  bool verify(void);				///< Verify that we have a removable \b iblock
-+  static bool isCondBlock(FlowBlock *fb);
++  const vector<bool> heritageyes;
++
++  BlockBasic *c1block; ///< The initial block computing the boolean value
++  BlockBasic *c2block; ///< The block where flow is (unnecessarily) coming together
++  bool flip;
++
++  static const vector<bool> buildHeritageArray(Funcdata &f);
++  static bool isCondBlock(FlowBlock *fb); ///< Commond conditional block requirements
++
 +  bool isCond2(void); ///< Basic \b c2block requirements
 +  bool findCond1(void); ///< Find \b c1block, based on \b c2block
 +  bool isSameCondition(void); ///< Verify that \b c1block and \b c2block branch on the same condition
-+  bool canDuplicate(PcodeOp *op); ///< Test if the given PcodeOp can be cloned from \b c2block
++  bool canDuplicate(const PcodeOp *op); ///< Test if the given PcodeOp can be cloned from \b c2block
  public:
 -  ConditionalExecution(Funcdata *f);		///< Constructor
 -  bool trial(BlockBasic *ib);			///< Test for a modifiable configuration around the given block
 -  void execute(void);				///< Eliminate the unnecessary path join at \b iblock
-+  ConditionalExecution(Funcdata &f); ///< Constructor
++  ConditionalExecution(Funcdata &f) : fd(f),heritageyes(buildHeritageArray(f)) { }
++
 +  bool trial(BlockBasic *bb); ///< Test for a modifiable configuration around the given block
 +  void execute(void); ///< Eliminate the unnecessary path join at \b iblock
  };
  
  /// \brief Search for and remove various forms of redundant CBRANCH operations
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/funcdata.hh b/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/funcdata.hh
-index 04a18ea462..a970bf4f15 100644
+index 04a18ea462..e85b3388b8 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/funcdata.hh
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/include/ghidra/funcdata.hh
 @@ -124,7 +124,7 @@ class Funcdata {
@@ -1350,7 +1601,7 @@ index 04a18ea462..a970bf4f15 100644
    void switchEdge(FlowBlock *inblock,BlockBasic *outbefore,FlowBlock *outafter);
    void spliceBlockBasic(BlockBasic *bl);	///< Merge the given basic block with the block it flows into
    void installSwitchDefaults(void);		///< Make sure default switch cases are properly labeled
-@@ -645,27 +646,58 @@ public:
+@@ -645,27 +646,75 @@ public:
    void setFuncdata(Funcdata *f) { fd = f; }	///< Establish the container for \b this emitter
  };
  
@@ -1375,56 +1626,73 @@ index 04a18ea462..a970bf4f15 100644
 +
 +  PcodeOp *buildOp(PcodeOp *origOp);
 +  void buildOutput(PcodeOp *origOp,PcodeOp *cloneOp);
-+  vector<Varnode *> buildInputs(PcodeOp *origOp);
++  const vector<Varnode *> buildInputs(PcodeOp *origOp);
++public:
++  CloneOp(Funcdata &fd) : data(fd) {}	///< Constructor
++  PcodeOp *clone(PcodeOp *op); ///< Clone op ready to be inserted
++
++  static const vector<pair<PcodeOp *,PcodeOp *>> cloneBlock(BlockBasic *origbb,BlockBasic *clonebb);
++  static bool canClone(const PcodeOp *op);
++};
++
++/// \brief Helper class for adjusting Varnode inputs typically after a block split
++///
++/// The two blocks are expected to be on different edges of a common conditional block
++/// where one block is a new copy of the other. The blocks, with identical contents,
++/// need adjusting to reflect the new layout.
++class InputOpCorrector {
++  Funcdata &data;
++  const vector<int4> cloneEdges; ///< Edges going into clone ops
++  const vector<int4> origEdges; ///< Edges going into orig ops (opposite of \b cloneEdges)
++
++  // When \b set contains numbers from within the range 0..max, return the inverse
++  static const vector<int4> opposite(const vector<int4> &set,int4 max);
++  void adjustMultiequal(PcodeOp *meOp,const vector<int4> &edges);
++public:
++  InputOpCorrector(Funcdata &fd,int4 edge) ///< Special destructive case
++    : data(fd),cloneEdges({edge}),origEdges({edge}) {}
++  InputOpCorrector(Funcdata &fd,const vector<int4> &cloneEdges,int4 inSize)
++    : data(fd),cloneEdges(cloneEdges),origEdges(opposite(cloneEdges,inSize)) {}
++  void correct(PcodeOp *origOp,PcodeOp *cloneOp); ///< Adjust both ops to reflect the new layout
++};
++
++class BlockOpPullback {
++  Funcdata &data;
++
++  BlockBasic *const src;
++  BlockBasic *const dst;
++  const set<const BlockBasic *> inbetween;
++
++  static const set<const BlockBasic *> inbetweenBlock(BlockBasic *src, BlockBasic *dst);
++  bool checkOp(PcodeOp *srcOp, PcodeOp *op, bool crossCalls, const vector<const Varnode *> &tiedList);
++public:
++  BlockOpPullback(Funcdata &fd, BlockBasic *src, BlockBasic *dst);
++  BlockOpPullback(Funcdata &fd, BlockBasic *src) : BlockOpPullback(fd, src, (BlockBasic *)src->getImmedDom()) {}
++  bool moveable(PcodeOp *srcOp);
++};
++
++/// \brief Helper class for adjusting Varnodes outputs typically after a block split
++///
++/// The two blocks are expected to be on different edges of a common conditional block
++/// where one block is a new copy of the other. The blocks, with identical contents,
++/// need adjusting to reflect the new layout.
++class BlockSplitOutputOpCorrector {
++  Funcdata &data;
++
++  BlockBasic *const origbb; ///< Origin ops from here
++  BlockBasic *const clonebb; ///< Clone ops from here
++  BlockBasic *const combb; ///< Common conditional block of orig and clone
++
++  BlockBasic *getDomBeforeCommon(BlockBasic *bb); ///< The dominating edge before the common block
++  Varnode *createMultiequal(BlockBasic *dombb,Varnode *origVn); ///< New MULTIEQUAL op for a dominator block
  public:
 -  CloneBlockOps(Funcdata &fd) : data(fd) {}	///< Constructor
 -  void cloneBlock(BlockBasic *b,BlockBasic *bprime,int4 inedge);	///< Clone all p-code ops from a block into its copy
 -  Varnode *cloneExpression(vector<PcodeOp *> &ops,PcodeOp *followOp);	///< Clone p-code ops in an expression
-+  CloneOp(Funcdata &fd) : data(fd) {}	///< Constructor
-+  PcodeOp *clone(PcodeOp *op);
-+
-+  static vector<pair<PcodeOp *,PcodeOp *>> cloneBlock(BlockBasic *origbb,BlockBasic *clonebb);
-+  static bool canClone(PcodeOp *op);
-+};
-+
-+/// \brief Helper class for adjusting Varnode inputs typically after a block split
-+class InputOpCorrector {
-+  Funcdata &data;
-+  const vector<int4> cloneEdges;
-+  const vector<int4> origEdges;
-+
-+  // When \b set contains numbers from within the range 0..max, return the inverse
-+  static const vector<int4> opposite(const vector<int4> &set,int4 max) {
-+    vector<int4> opp;
-+    for (int4 i=0;i<max;i++) {
-+      if (std::find(set.begin(),set.end(),i)==set.end()) {
-+        opp.emplace_back(i);
-+      }
-+    }
-+    return opp;
-+  }
-+  void adjustMultiequal(PcodeOp *meOp,const vector<int4> &edges);
-+public:
-+  InputOpCorrector(Funcdata &fd,int4 edge) : data(fd),cloneEdges({edge}),origEdges({edge}) {} // Special destructive case
-+  InputOpCorrector(Funcdata &fd,const vector<int4> &cloneEdges,int4 inSize) : data(fd),cloneEdges(cloneEdges),origEdges(opposite(cloneEdges,inSize)) {}
-+  void correct(PcodeOp *origOp,PcodeOp *cloneOp);
-+};
-+
-+/// \brief Helper class for adjusting Varnode outputs typically after a block split
-+class BlockSplitOutputOpCorrector {
-+  Funcdata &data;
-+
-+  BlockBasic *origbb;
-+  BlockBasic *clonebb;
-+  BlockBasic *combb;
-+
-+  FlowBlock *getDomBeforeCommon(FlowBlock *bb);
-+  Varnode *createMultiequal(BlockBasic *dombb,Varnode *origVn);
-+public:
-+  BlockSplitOutputOpCorrector(Funcdata &fd,BlockBasic *origbb,BlockBasic *clonebb) : data(fd),origbb(origbb),clonebb(clonebb) {
-+    combb = (BlockBasic *)FlowBlock::findCommonBlock(origbb, clonebb);
-+  }
-+  void correct(PcodeOp *origOp,PcodeOp *cloneOp);
++  BlockSplitOutputOpCorrector(Funcdata &fd,BlockBasic *origbb,BlockBasic *clonebb)
++    : data(fd),origbb(origbb),clonebb(clonebb),
++      combb((BlockBasic *)FlowBlock::findCommonBlock(origbb, clonebb)) {}
++  void correct(PcodeOp *origOp,PcodeOp *cloneOp); ///< Adjust both ops to reflect the new layout
  };
  
  /// \brief Helper class for determining if Varnodes can trace their value from a legitimate source
@@ -1486,6 +1754,45 @@ index 067300f038..2362ad6830 100644
    }
    else {
      resvn = vn;
+diff --git a/Ghidra/Features/Decompiler/src/decompile/datatests/condexe1.xml b/Ghidra/Features/Decompiler/src/decompile/datatests/condexe1.xml
+new file mode 100644
+index 0000000000..b4f50754ec
+--- /dev/null
++++ b/Ghidra/Features/Decompiler/src/decompile/datatests/condexe1.xml
+@@ -0,0 +1,33 @@
++<decompilertest>
++<binaryimage arch="ARM:LE:32:v8:default">
++<!--
++-->
++<bytechunk space="ram" offset="0x01000000" readonly="true">
++000051e30120a003010080e20220a013
++020080e01eff2fe1000050e30120a003
++010041e2020040001eff2fe1
++</bytechunk>
++<symbol space="ram" offset="0x01000000" name="func1"/>
++<symbol space="ram" offset="0x01000018" name="func2"/>
++</binaryimage>
++<script>
++  <com>option readonly on</com>
++  <com>parse line extern int4 func1(int4 a, int4 b);</com>
++  <com>parse line extern int4 func2(int4 c, int4 d);</com>
++  <com>lo fu func1</com>
++  <com>decompile</com>
++  <com>print C</com>
++  <com>lo fu func2</com>
++  <com>decompile</com>
++  <com>print C</com>
++</script>
++
++<stringmatch name="Conditional Opposites #1" min="1" max="1">if \(b == 0\)</stringmatch>
++<stringmatch name="Conditional Opposites #2" min="1" max="1">else \{</stringmatch>
++<stringmatch name="Conditional Opposites #3" min="0" max="0">if \(b != 0\)</stringmatch>
++<stringmatch name="Conditional Opposites #4" min="1" max="1">a \+ 1 \+ iVar1</stringmatch>
++
++<stringmatch name="Conditional Equivalents #1" min="1" max="1">if \(c == 0\)</stringmatch>
++<stringmatch name="Conditional Equivalents #2" min="1" max="1">iVar1 = d \+ -1;</stringmatch>
++<stringmatch name="Conditional Equivalents #3" min="1" max="1">iVar1 = d \+ -2;</stringmatch>
++</decompilertest>
 -- 
 2.45.1
 

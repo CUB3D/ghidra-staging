@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: William Chuang <rw0124336@gmail.com>
+From: William Chuang <11876268+williamchuang@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 14:07:42 -0700
 Subject: [PATCH] 10235: Decompiler: keep register-save stack slots mapped when
  a direct pointer escapes (#9728)
@@ -26,10 +26,10 @@ Fixes #9728
  create mode 100644 Ghidra/Features/Decompiler/src/decompile/datatests/escapedstackslot.xml
 
 diff --git a/Ghidra/Features/Decompiler/certification.manifest b/Ghidra/Features/Decompiler/certification.manifest
-index e8296dfe5b..9485d767a4 100644
+index 4d14fe5c88..c4cb33fc64 100644
 --- a/Ghidra/Features/Decompiler/certification.manifest
 +++ b/Ghidra/Features/Decompiler/certification.manifest
-@@ -43,6 +43,7 @@ src/decompile/datatests/doublemove.xml||GHIDRA||||END|
+@@ -44,6 +44,7 @@ src/decompile/datatests/doublemove.xml||GHIDRA||||END|
  src/decompile/datatests/dupptr.xml||GHIDRA||||END|
  src/decompile/datatests/elseif.xml||GHIDRA||||END|
  src/decompile/datatests/enum.xml||GHIDRA||||END|

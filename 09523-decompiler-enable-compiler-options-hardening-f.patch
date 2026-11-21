@@ -10,10 +10,10 @@ Compiler Options Hardening for C++
  1 file changed, 9 insertions(+)
 
 diff --git a/Ghidra/Features/Decompiler/buildNatives.gradle b/Ghidra/Features/Decompiler/buildNatives.gradle
-index f03fc1d3cb..defa7ce8db 100644
+index a35f216f25..b63e4ba539 100644
 --- a/Ghidra/Features/Decompiler/buildNatives.gradle
 +++ b/Ghidra/Features/Decompiler/buildNatives.gradle
-@@ -276,6 +276,14 @@ def getOptFlags(NativeBinarySpec b) {
+@@ -265,6 +265,14 @@ def getOptFlags(NativeBinarySpec b) {
  	if (project.hasProperty('lto')) {
  		optFlags += "-flto"
  	}
@@ -28,14 +28,14 @@ index f03fc1d3cb..defa7ce8db 100644
  	b.cppCompiler.args.addAll optFlags
  	b.cCompiler.args.addAll optFlags
  	b.linker.args.addAll optFlags
-@@ -313,6 +321,7 @@ def checkSleighFlags(NativeBinarySpec b) {
-  * -Pwait	Wait for debugger to set startDebug = true
+@@ -301,6 +309,7 @@ def checkSleighFlags(NativeBinarySpec b) {
+  * -PdecompTest Build decomp_test_dbg
   * -Plto	Enable Link Time Optimization (not for debug interfaces (-Pcli), disable on Windows with -Pnolto)
   * -Popt	Build optimized with GCC / Clang (disable on Windows with -Pnoopt)
 + * -Phardening
   * -PsysZlib	Build against system zlib (ignored for Windows)
   * -PsharedBfd	Link against a shared libbfd
-  * -Ptest       Build decomp_test_dbg
+  */
 -- 
 2.45.1
 

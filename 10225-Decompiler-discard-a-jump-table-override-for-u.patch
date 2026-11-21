@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_01NvtBaRRAc3SfKXLzLpASbV
  1 file changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc
-index 45aee2afd3..08578362a9 100644
+index 9b4da774ba..07aedea026 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/funcdata_block.cc
 @@ -693,14 +693,25 @@ JumpTable *Funcdata::recoverJumpTable(Funcdata &partial,PcodeOp *op,FlowInfo *fl

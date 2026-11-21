@@ -8,10 +8,10 @@ Subject: [PATCH] 10124: ARM: set flags on MRC and MRC2 with Rt=15
  1 file changed, 26 insertions(+)
 
 diff --git a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
-index 28d5d1c286..63af95b1bd 100644
+index a01f33c989..d30d103b6c 100644
 --- a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
 +++ b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
-@@ -11683,6 +11683,18 @@ ArmPCRelImmed12: reloff		is U23=0 & immed & rotate
+@@ -11680,6 +11680,18 @@ ArmPCRelImmed12: reloff		is U23=0 & immed & rotate
    t_op2:4 = opc2;
    Rd = coprocessor_movefromRt(t_cpn,t_op1,t_op2,CRn,CRm);
  }
@@ -30,7 +30,7 @@ index 28d5d1c286..63af95b1bd 100644
  @endif # VERSION_5
  
  
-@@ -11695,6 +11707,20 @@ ArmPCRelImmed12: reloff		is U23=0 & immed & rotate
+@@ -11692,6 +11704,20 @@ ArmPCRelImmed12: reloff		is U23=0 & immed & rotate
    Rd = coprocessor_movefromRt(t_cpn,t_op1,t_opc2,CRn,CRm);
  }
  

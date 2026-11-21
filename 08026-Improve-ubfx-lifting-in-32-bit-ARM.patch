@@ -12,7 +12,7 @@ Simplify UBFX instructions in 32-bit ARM
  2 files changed, 6 insertions(+), 14 deletions(-)
 
 diff --git a/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc b/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc
-index cda44a1b04..9f46810b02 100644
+index 5b420a4455..7c874bbeea 100644
 --- a/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc
 +++ b/Ghidra/Processors/ARM/data/languages/ARMTHUMBinstructions.sinc
 @@ -11298,13 +11298,9 @@ Pcrel: [pc,Rm0003]  is Rm0003 & thc0404=1 & pc
@@ -33,10 +33,10 @@ index cda44a1b04..9f46810b02 100644
  
  :udiv^ItCond   Rd0811,Rn0003,Rm0003    is TMode=1 & ItCond & op4=0xfbb & Rn0003; op12=0xf & Rd0811 & thc0407=0xf & Rm0003
 diff --git a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
-index 7b1d0443e3..2c40f5e39c 100644
+index 34d099d224..d261dcc9ee 100644
 --- a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
 +++ b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
-@@ -13480,13 +13480,9 @@ armEndianNess: "BE" is c0031=0xf1010200 { export 1:1; }
+@@ -13477,13 +13477,9 @@ armEndianNess: "BE" is c0031=0xf1010200 { export 1:1; }
  
  :ubfx^COND Rd,Rm,lsbImm,widthMinus1	is $(AMODE) & ARMcond=1 & COND & c2127=0x3f & widthMinus1 & Rd & lsbImm & c0406=5 & Rm
  {

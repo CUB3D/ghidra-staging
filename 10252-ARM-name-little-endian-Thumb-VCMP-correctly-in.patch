@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: os-int <218141505+os-int@users.noreply.github.com>
+Date: Sat, 21 Nov 2026 10:00:23 +0000
+Subject: [PATCH] 10252: ARM: name little-endian Thumb VCMP correctly instead
+ of always VCMPE
+
+The nanx table chooses between vcmp and vcmpe by matching on c0707
+(bit 7 of the token). That is the E bit in the ARM encoding only. In
+little-endian Thumb the E bit is thv_c0707 (bit 23 of the token).
+
+Bit 7 of a little-endian Thumb token is a fixed 1 for vcmp, so the "e"
+pattern always matched. Match on c0707 in ARM mode and thv_c0707 in
+Thumb mode.
+
+Big-endian Thumb was not affected: thv_c0707 is bit 7 there.
+---
+ Ghidra/Processors/ARM/data/languages/ARMneon.sinc | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Ghidra/Processors/ARM/data/languages/ARMneon.sinc b/Ghidra/Processors/ARM/data/languages/ARMneon.sinc
+index 17a0e6f826..95845434ed 100644
+--- a/Ghidra/Processors/ARM/data/languages/ARMneon.sinc
++++ b/Ghidra/Processors/ARM/data/languages/ARMneon.sinc
+@@ -1627,8 +1627,8 @@ macro FloatVectorCompare(op1,op2,nanx) {
+ 
+ @if defined(VFPv2) || defined(VFPv3)
+ 
+-nanx: "e"	is c0707=1	{ export 1:1; }
+-nanx: 		is c0707=0	{ export 0:1; }
++nanx: "e"	is (($(AMODE) & c0707=1) | ($(TMODE_E) & thv_c0707=1))	{ export 1:1; }
++nanx: 		is (($(AMODE) & c0707=0) | ($(TMODE_E) & thv_c0707=0))	{ export 0:1; }
+ 
+ :vcmp^nanx^COND^".f16" Sd,Sm  is ( ( $(AMODE) & ARMcond=1 & c2327=0x1d & c2021=3 & c1619=4 & c0811=0b1001 & c0606=1 & c0404=0) |
+ 	                             ( $(TMODE_E) & thv_c2327=0x1d & thv_c2021=3 & thv_c1619=4 & thv_c0811=0b1001 & thv_c0606=1 & thv_c0404=0) ) & COND & Sd & nanx & Sm
+-- 
+2.45.1
+

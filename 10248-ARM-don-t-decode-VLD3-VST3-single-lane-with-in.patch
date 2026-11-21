@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Laxmi Narayan Behera <lnb@lnbfederal.com>
+Date: Fri, 20 Nov 2026 15:51:12 -0500
+Subject: [PATCH] 10248: ARM: don't decode VLD3/VST3 single lane with
+ index_align low bits set
+
+---
+ .../ARM/data/languages/ARMneon.sinc           | 24 +++++++++----------
+ 1 file changed, 12 insertions(+), 12 deletions(-)
+
+diff --git a/Ghidra/Processors/ARM/data/languages/ARMneon.sinc b/Ghidra/Processors/ARM/data/languages/ARMneon.sinc
+index ed54d4410e..17a0e6f826 100644
+--- a/Ghidra/Processors/ARM/data/languages/ARMneon.sinc
++++ b/Ghidra/Processors/ARM/data/languages/ARMneon.sinc
+@@ -3701,15 +3701,15 @@ vld3DdList2: "{"^buildVld3DdList2^"}"	is TMode=1 & thv_D22 & thv_c1215 & buildVl
+ vld3DdList2: "{"^buildVld3DdList2^"}"	is TMode=1 & ((thv_c1011=1 & thv_c0405=2) | (thv_c1011=2 & thv_c0406=4)) & thv_D22 & thv_c1215 & buildVld3DdList2 [ regNum=(thv_D22<<4)+thv_c1215-2; regInc=2; counter=3; ] { } # Double
+ 
+ 
+-:vld3.^esize1011 vld3DdList2,vld3Rn		is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=2 & c1011<3 & c0809=2 & c0003=15) |
+-											 ( $(TMODE_F) & thv_c2327=0x13 & thv_c2021=2 & thv_c1011<3 & thv_c0809=2 & thv_c0003=15) ) & vld3Rn & esize1011 & vld3DdList2
++:vld3.^esize1011 vld3DdList2,vld3Rn		is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=2 & ((c1011<2 & c0404=0) | (c1011=2 & c0405=0)) & c0809=2 & c0003=15) |
++											 ( $(TMODE_F) & thv_c2327=0x13 & thv_c2021=2 & ((thv_c1011<2 & thv_c0404=0) | (thv_c1011=2 & thv_c0405=0)) & thv_c0809=2 & thv_c0003=15) ) & vld3Rn & esize1011 & vld3DdList2
+ {
+ 	mult_addr = vld3Rn;
+ 	build vld3DdList2;
+ }
+ 
+-:vld3.^esize1011 vld3DdList2,vld3Rn^"!"	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=2 & c1011<3 & c0809=2 & c0003=13) |
+-											 ( $(TMODE_F) & thv_c2327=0x13 & thv_c2021=2 & thv_c1011<3 & thv_c0809=2 & thv_c0003=13) ) & vld3Rn & esize1011 & vld3DdList2
++:vld3.^esize1011 vld3DdList2,vld3Rn^"!"	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=2 & ((c1011<2 & c0404=0) | (c1011=2 & c0405=0)) & c0809=2 & c0003=13) |
++											 ( $(TMODE_F) & thv_c2327=0x13 & thv_c2021=2 & ((thv_c1011<2 & thv_c0404=0) | (thv_c1011=2 & thv_c0405=0)) & thv_c0809=2 & thv_c0003=13) ) & vld3Rn & esize1011 & vld3DdList2
+ {
+ 	mult_addr = vld3Rn;
+ 	build vld3DdList2;
+@@ -3717,8 +3717,8 @@ vld3DdList2: "{"^buildVld3DdList2^"}"	is TMode=1 & ((thv_c1011=1 & thv_c0405=2)
+ }
+ 
+ 
+-:vld3.^esize1011 vld3DdList2,vld3Rn,VRm	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=2 & c1011<3 & c0809=2) |
+-											 ( $(TMODE_F) & thv_c2327=0x13 & thv_c2021=2 & thv_c1011<3 & thv_c0809=2) ) & VRm & vld3Rn & esize1011 & vld3DdList2
++:vld3.^esize1011 vld3DdList2,vld3Rn,VRm	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=2 & ((c1011<2 & c0404=0) | (c1011=2 & c0405=0)) & c0809=2) |
++											 ( $(TMODE_F) & thv_c2327=0x13 & thv_c2021=2 & ((thv_c1011<2 & thv_c0404=0) | (thv_c1011=2 & thv_c0405=0)) & thv_c0809=2) ) & VRm & vld3Rn & esize1011 & vld3DdList2
+ {
+ 	mult_addr = vld3Rn;
+ 	build vld3DdList2;
+@@ -6511,23 +6511,23 @@ vst3DdList2: "{"^buildVst3DdList2^"}"	is TMode=0 & ((c1011=1 & c0505=1) | (c1011
+ vst3DdList2: "{"^buildVst3DdList2^"}"	is TMode=1 & thv_D22 & thv_c1215 & buildVst3DdList2 [ regNum=(thv_D22<<4)+thv_c1215-1; regInc=1; counter=3; ] { } # Single
+ vst3DdList2: "{"^buildVst3DdList2^"}"	is TMode=1 & ((thv_c1011=1 & thv_c0505=1) | (thv_c1011=2 & thv_c0606=1)) & thv_D22 & thv_c1215 & buildVst3DdList2 [ regNum=(thv_D22<<4)+thv_c1215-2; regInc=2; counter=3; ] { } # Double
+ 
+-:vst3.^esize1011 vst3DdList2,vst3Rn		is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=0  & c1011<3 & c0809=2 & c0003=15 )  |
+-                                                     ( $(TMODE_F)  &    thv_c2327=0x13 & thv_c2021=0 & thv_c1011<3 & thv_c0809=2 & thv_c0003=15 ) ) & vst3Rn & esize1011 & vst3DdList2 
++:vst3.^esize1011 vst3DdList2,vst3Rn		is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=0  & ((c1011<2 & c0404=0) | (c1011=2 & c0405=0)) & c0809=2 & c0003=15 )  |
++                                                     ( $(TMODE_F)  &    thv_c2327=0x13 & thv_c2021=0 & ((thv_c1011<2 & thv_c0404=0) | (thv_c1011=2 & thv_c0405=0)) & thv_c0809=2 & thv_c0003=15 ) ) & vst3Rn & esize1011 & vst3DdList2
+ {
+ 	mult_addr = vst3Rn;
+ 	build vst3DdList2;
+ }
+ 
+-:vst3.^esize1011 vst3DdList2,vst3Rn^"!"	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=0  & c1011<3 & c0809=2 & c0003=13 )  |
+-                                                     ( $(TMODE_F)  &    thv_c2327=0x13 & thv_c2021=0 & thv_c1011<3 & thv_c0809=2 & thv_c0003=13 ) ) & vst3Rn & esize1011 & vst3DdList2
++:vst3.^esize1011 vst3DdList2,vst3Rn^"!"	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=0  & ((c1011<2 & c0404=0) | (c1011=2 & c0405=0)) & c0809=2 & c0003=13 )  |
++                                                     ( $(TMODE_F)  &    thv_c2327=0x13 & thv_c2021=0 & ((thv_c1011<2 & thv_c0404=0) | (thv_c1011=2 & thv_c0405=0)) & thv_c0809=2 & thv_c0003=13 ) ) & vst3Rn & esize1011 & vst3DdList2
+ {
+ 	mult_addr = vst3Rn;
+ 	build vst3DdList2;
+ 	vst3Rn = vst3Rn + (3 * esize1011);
+ }
+ 
+-:vst3.^esize1011 vst3DdList2,vst3Rn,VRm	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=0  & c1011<3 & c0809=2 )  |
+-                                                     ( $(TMODE_F)  &    thv_c2327=0x13 & thv_c2021=0 & thv_c1011<3 & thv_c0809=2 ) ) & vst3Rn & esize1011 & vst3DdList2 & VRm
++:vst3.^esize1011 vst3DdList2,vst3Rn,VRm	is ( ( $(AMODE) & ARMcond=0 & cond=15 & c2327=9 & c2021=0  & ((c1011<2 & c0404=0) | (c1011=2 & c0405=0)) & c0809=2 )  |
++                                                     ( $(TMODE_F)  &    thv_c2327=0x13 & thv_c2021=0 & ((thv_c1011<2 & thv_c0404=0) | (thv_c1011=2 & thv_c0405=0)) & thv_c0809=2 ) ) & vst3Rn & esize1011 & vst3DdList2 & VRm
+ {
+ 	mult_addr = vst3Rn;
+ 	build vst3DdList2;
+-- 
+2.45.1
+

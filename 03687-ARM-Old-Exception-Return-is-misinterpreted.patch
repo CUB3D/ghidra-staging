@@ -16,7 +16,7 @@ ARMv8 32 Bit Code(AArch32) for compatible to older ARM Code.
  1 file changed, 59 insertions(+), 49 deletions(-)
 
 diff --git a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
-index b41347ceb4..4c526dfeba 100644
+index 6a12176da4..aa1aa42a3c 100644
 --- a/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
 +++ b/Ghidra/Processors/ARM/data/languages/ARMinstructions.sinc
 @@ -2054,8 +2054,9 @@ macro sub_with_carry_flags(op1, op2){

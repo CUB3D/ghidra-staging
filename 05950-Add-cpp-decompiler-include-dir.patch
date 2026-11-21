@@ -490,10 +490,10 @@ index e774a0d205..5e473c40a6 100644
  	return task("bison_${binaryName}_$filename", type: Exec) {
  
 diff --git a/Ghidra/Features/Decompiler/buildNatives.gradle b/Ghidra/Features/Decompiler/buildNatives.gradle
-index fef8052a78..d1a4eca400 100644
+index c96876b758..8c77bd194f 100644
 --- a/Ghidra/Features/Decompiler/buildNatives.gradle
 +++ b/Ghidra/Features/Decompiler/buildNatives.gradle
-@@ -331,7 +331,7 @@ model {
+@@ -318,7 +318,7 @@ model {
  						include decompiler_opt_files
  					}
  					exportedHeaders {
@@ -502,7 +502,7 @@ index fef8052a78..d1a4eca400 100644
  					}
  				}
  			}
-@@ -361,7 +361,7 @@ model {
+@@ -340,7 +340,7 @@ model {
  						include sleigh_files
  					}
  					exportedHeaders {
@@ -511,7 +511,7 @@ index fef8052a78..d1a4eca400 100644
  					}
  				}
  				withType(CSourceSet).all { c ->
-@@ -388,7 +388,7 @@ model {
+@@ -367,7 +367,7 @@ model {
  							include sleigh_common_files
  						}
  						exportedHeaders {
@@ -520,7 +520,7 @@ index fef8052a78..d1a4eca400 100644
  						}
  					}
  					withType(CSourceSet).all { c ->
-@@ -427,7 +427,7 @@ model {
+@@ -406,7 +406,7 @@ model {
  							include sleigh_files
  						}
  						exportedHeaders {
@@ -529,8 +529,8 @@ index fef8052a78..d1a4eca400 100644
  						}
  					}
  					withType(CSourceSet).all { c ->
-@@ -473,7 +473,7 @@ model {
- 							include decompiler_unittest_files
+@@ -457,7 +457,7 @@ model {
+ 							include "*.cc"
  						}
  						exportedHeaders {
 -							srcDir "src/decompile/cpp"
@@ -1279,7 +1279,7 @@ index 846b7613bd..69c9deee66 100644
  namespace ghidra {
  
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_arch.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_arch.cc
-index 5c24bde0e0..a9c20768e1 100644
+index 27c76b0a7d..35d16a3a82 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_arch.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_arch.cc
 @@ -13,15 +13,15 @@
@@ -1305,8 +1305,8 @@ index 5c24bde0e0..a9c20768e1 100644
 +#include "ghidra/cpool_ghidra.hh"
 +#include "ghidra/inject_ghidra.hh"
  
- #ifdef GDB_BT
- #include <execinfo.h>
+ namespace ghidra {
+ 
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_context.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_context.cc
 index f1ffc604e9..11ceb1b8e3 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_context.cc
@@ -1321,7 +1321,7 @@ index f1ffc604e9..11ceb1b8e3 100644
  namespace ghidra {
  
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_process.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_process.cc
-index dd246ea244..c1313e1486 100644
+index 1f8216c87a..46d5adb2e2 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_process.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_process.cc
 @@ -13,9 +13,9 @@
@@ -1345,7 +1345,7 @@ index dd246ea244..c1313e1486 100644
 +#include "ghidra/ifacedecomp.hh"
  #endif
  
- #if defined(GDB_BT) || defined(WAIT_DEBUGGER)
+ namespace ghidra {
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_translate.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_translate.cc
 index a205f12f33..4d0d9ace6d 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/ghidra_translate.cc
@@ -3648,7 +3648,7 @@ index b0126717ee..7ee6b3d0e6 100644
  namespace ghidra {
  
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc
-index 6c7b3bee25..f5b397cb07 100644
+index 16fd4babaf..890d73b739 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc
 @@ -13,8 +13,8 @@

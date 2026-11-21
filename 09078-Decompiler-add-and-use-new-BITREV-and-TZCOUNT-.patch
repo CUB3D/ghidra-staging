@@ -437,7 +437,7 @@ index 7ee6b3d0e6..c6304cb91e 100644
      resmask &= fullmask;
      break;
 diff --git a/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc b/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc
-index f5b397cb07..b4186628ee 100644
+index 890d73b739..0fc2d11233 100644
 --- a/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc
 +++ b/Ghidra/Features/Decompiler/src/decompile/cpp/opbehavior.cc
 @@ -106,6 +106,8 @@ void OpBehavior::registerInstructions(vector<OpBehavior *> &inst,const Translate
