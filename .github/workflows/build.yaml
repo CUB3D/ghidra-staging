@@ -73,6 +73,12 @@ jobs:
              if [ "$(basename "$f")" = "01409-Implement-decimal-format-modifier-in-Sleigh-fi.patch" ]; then
                continue
              fi
+             if [ "$(basename "$f")" = "10240-Keep-Rust-generic-arguments-together-when-they.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "10252-ARM-set-the-carry-flag-for-unordered-VCMP-VCMP.patch" ]; then
+               continue
+             fi
 
              if [ "$(basename "$f")" = "9574-Refuse-comments-at-unbacked-addressess.patch" ]; then
                continue
