@@ -49,25 +49,25 @@ jobs:
              if [ "$(basename "$f")" = "09556-Add-data-type-conflict-resolution-option-to-Ver.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "09127-fix-stabilize-recursive-typedef-resolution-in-c.patch" ]; then
+             if [ "$(basename "$f")" = "09127-fix-stabilize-recursive-typedef-resolution-in-.patch" ]; then
                continue
              fi
              if [ "$(basename "$f")" = "04103-WebAssembly-support.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "03331-Updates-to-assist-with-REing-16-bit-Windows-app.patch" ]; then
+             if [ "$(basename "$f")" = "03331-Updates-to-assist-with-REing-16-bit-Windows-ap.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "07308-PCode-Add-edge-label-information-to-XML-encodin.patch" ]; then
+             if [ "$(basename "$f")" = "07308-PCode-Add-edge-label-information-to-XML-encodi.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "09522-9450-Add-cspec-driven-mechanism-for-fusing-spli.patch" ]; then
+             if [ "$(basename "$f")" = "09522-9450-Add-cspec-driven-mechanism-for-fusing-spl.patch" ]; then
                continue
              fi
              if [ "$(basename "$f")" = "02727-Proper-C-Parser-GhidraClangPoweredParse.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "08957-proof-of-concept-reorganize-windows-spaces-by-t.patch" ]; then
+             if [ "$(basename "$f")" = "08957-proof-of-concept-reorganize-windows-spaces-by-.patch" ]; then
                continue
              fi
              if [ "$(basename "$f")" = "01409-Implement-decimal-format-modifier-in-Sleigh-fi.patch" ]; then
@@ -213,9 +213,70 @@ jobs:
                continue
              fi
 
-             if [ "$(basename "$f")" = "07502-Resolve-branches-injected-by-callfixups-and-oth.patch" ]; then
+             if [ "$(basename "$f")" = "07502-Resolve-branches-injected-by-callfixups-and-ot.patch" ]; then
                continue
              fi
+
+             # All of these need 05950
+             case "$(basename "$f")" in
+               06134-init-dedup-merged-rets.patch|\
+               06709-Improved-enum-type-propagation.patch|\
+               06715-fix-functions-that-return-double-in-decompiler.patch|\
+               06718-decompiler-fix-loops-with-shifted-structure-of.patch|\
+               07253-Sort-switch-cases-based-on-address.patch|\
+               07883-decompiler-cpp-Verbose-mode-for-test-failures.patch|\
+               07888-Processors-Add-support-for-the-Cell-Broadband-.patch|\
+               08260-Fix-compilation-failures-and-add-new-Sleigh-AP.patch|\
+               08312-Decompiler-support-for-typed-pointer-offsets.patch|\
+               08542-make-walker.getOffset-1-available-in-Sleigh-as.patch|\
+               08587-8586-Correctly-decompile-1-indexing-for-global.patch|\
+               08834-Decompiler-Add-space-after-comma-in-function-c.patch|\
+               08932-Decompiler-Add-rule-LZCOUNT-after-zero-extensi.patch|\
+               09083-Decompiler-recognize-alternative-integer-remai.patch|\
+               09092-Decompiler-implement-operator-associativity-ha.patch|\
+               09103-decompiler-Improve-decompiler-command-line.patch|\
+               09204-Fix-conditional-constant-MULTIEQUAL-placement.patch|\
+               09232-Decompiler-Add-builtin_memset-optimizations.patch|\
+               09241-fix-Preserve-typed-external-data-references-in.patch|\
+               09265-decompiler-fix-broken-stack-variable-tracking.patch|\
+               09294-decomp_dbg-Improve-FileManage-discoverGhidraRo.patch|\
+               09360-Fix-partial-register-return-recovery.patch|\
+               09473-9472-Keep-a-call-aliased-stack-object-open-acr.patch|\
+               09479-9478-Decompiler-preserve-direct-stack-paramete.patch|\
+               09483-Decompiler-Add-rule-simplifying-a-bitwise-oper.patch|\
+               09541-9540-Fix-register0x0e-placeholder-text-for-sel.patch|\
+               09564-9561-Fix-decompiler-fix-RuleLoadVarnode-vnSpac.patch|\
+               09717-Bound-a-jump-table-by-its-own-lowest-target-94.patch|\
+               09745-Decompiler-lane-split-reassembles-a-value-cons.patch|\
+               09761-Decompiler-the-default-lane-size-guess-reads-t.patch|\
+               09836-Decompiler-recognize-bitfield-constant-stores-.patch|\
+               09850-Preserve-explicit-ARM-argument-storage-beyond-.patch|\
+               09914-Recover-byte-indexed-jump-tables-with-validate.patch|\
+               09930-Decompiler-fix-use-after-free-in-SplitDatatype.patch|\
+               09951-Decompiler-guard-64-bit-shift-bounds-in-bitfie.patch|\
+               09952-Decompiler-support-Darwin-arm64-in-Makefile-an.patch|\
+               09973-Decompiler-Conditional-Block-Merging-Improveme.patch|\
+               09978-Decompiler-cache-parsed-.pspec-and-.cspec-XML-.patch|\
+               09983-Decompiler-cancel-a-common-term-in-RuleEqual2Z.patch|\
+               10017-Creates-action-to-simplify-iterative-increases.patch|\
+               10025-Decompiler-number-default-local-variable-names.patch|\
+               10091-Decompiler-Preserve-relative-fallthrough-after.patch|\
+               10100-Decompiler-rename-PcodeCacher-PAGE_SIZE-which-.patch|\
+               10146-Decompiler-don-t-widen-a-narrow-LOAD-through-a.patch|\
+               10218-Decompiler-label-overridden-switches-by-their-.patch|\
+               10223-Decompiler-label-overridden-switches-by-a-load.patch|\
+               10235-Decompiler-keep-register-save-stack-slots-mapp.patch)
+                 continue ;;
+             esac
+
+             case "$(basename "$f")" in
+               08967-Decompiler-Support-ZEXT-when-resolving-pointer.patch|\
+               09149-fix-Decompiler-Enum-values-will-use-their-comp.patch|\
+               09578-MCS96-fix-SUBB-breg-oper8-never-writing-its-re.patch|\
+               09972-Add-Pascal-Calling-Convention-and-auto-pointer.patch|\
+               10068-Decompiler-ptrarith-ptraddundo-loop-when-a-deg.patch)
+                 continue ;;
+             esac
 
              patch -p1 --merge --no-backup-if-mismatch < "$f" || true
            done
