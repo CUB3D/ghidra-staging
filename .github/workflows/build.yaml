@@ -35,7 +35,7 @@ jobs:
       -
         name: "Apply patches"
         continue-on-error: true
-        # - Patches that don't merge as of writing: 3903, 9556, 9127, 7308, 9522
+        # - Patches that don't merge as of writing: 3903, 9556, 9127, 7308, 9522, 01409
         # - Patches removed due to build failures: 3331, 2727
         # - Breaks the decompiler reliably: 7502
         # - This can work with git apply but not patch: 8957
@@ -68,6 +68,9 @@ jobs:
                continue
              fi
              if [ "$(basename "$f")" = "8957-proof-of-concept-reorganize-windows-spaces-by-t.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "01409-Implement-decimal-format-modifier-in-Sleigh-fi.patch" ]; then
                continue
              fi
 
