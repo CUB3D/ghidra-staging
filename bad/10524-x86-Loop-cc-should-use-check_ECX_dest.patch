@@ -1,0 +1,40 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 15 Dec 2026 22:55:36 +0000
+Subject: [PATCH] 10524: x86: Loop{cc} should use check_ECX_dest
+
+Loop{cc} should use build_ECX_dest
+---
+ Ghidra/Processors/x86/data/languages/ia.sinc | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/ia.sinc b/Ghidra/Processors/x86/data/languages/ia.sinc
+index 039bcad1d5..51aa3a5f91 100644
+--- a/Ghidra/Processors/x86/data/languages/ia.sinc
++++ b/Ghidra/Processors/x86/data/languages/ia.sinc
+@@ -3919,19 +3919,19 @@ define pcodeop LocalDescriptorTableRegister;
+ @endif
+ 
+ :LOOP   rel8        is vexMode=0 & addrsize=0 & byte=0xE2; rel8             { CX = CX -1; if (CX!=0) goto rel8; }
+-:LOOP   rel8        is vexMode=0 & addrsize=1 & byte=0xE2; rel8             { ECX = ECX -1; if (ECX!=0) goto rel8; }
++:LOOP   rel8        is vexMode=0 & addrsize=1 & byte=0xE2 & check_ECX_dest; rel8             { ECX = ECX -1; build check_ECX_dest; if (ECX!=0) goto rel8; }
+ @ifdef IA64
+ :LOOP   rel8        is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & byte=0xE2; rel8             { RCX = RCX -1; if (RCX!=0) goto rel8; }
+ @endif
+ 
+ :LOOPZ  rel8        is vexMode=0 & addrsize=0 & byte=0xE1; rel8             { CX = CX -1; if (CX!=0 && ZF!=0) goto rel8; }
+-:LOOPZ  rel8        is vexMode=0 & addrsize=1 & byte=0xE1; rel8             { ECX = ECX -1; if (ECX!=0 && ZF!=0) goto rel8; }
++:LOOPZ  rel8        is vexMode=0 & addrsize=1 & byte=0xE1 & check_ECX_dest; rel8             { ECX = ECX -1; build check_ECX_dest; if (ECX!=0 && ZF!=0) goto rel8; }
+ @ifdef IA64
+ :LOOPZ  rel8        is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & byte=0xE1; rel8             { RCX = RCX -1; if (RCX!=0 && ZF!=0) goto rel8; }
+ @endif
+ 
+ :LOOPNZ rel8        is vexMode=0 & addrsize=0 & byte=0xE0; rel8             { CX = CX -1; if (CX!=0 && ZF==0) goto rel8; }
+-:LOOPNZ rel8        is vexMode=0 & addrsize=1 & byte=0xE0; rel8             { ECX = ECX -1; if (ECX!=0 && ZF==0) goto rel8; }
++:LOOPNZ rel8        is vexMode=0 & addrsize=1 & byte=0xE0 & check_ECX_dest; rel8             { ECX = ECX -1; build check_ECX_dest; if (ECX!=0 && ZF==0) goto rel8; }
+ @ifdef IA64
+ :LOOPNZ rel8        is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & byte=0xE0; rel8             { RCX = RCX -1; if (RCX!=0 && ZF==0) goto rel8; }
+ @endif
+-- 
+2.45.1
+

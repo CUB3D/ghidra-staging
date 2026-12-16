@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Wed, 9 Dec 2026 01:58:16 +0000
+Subject: [PATCH] 10438: x86: Allow MOVDIRI in long mode
+
+Allow movdiri in long mode
+---
+ Ghidra/Processors/x86/data/languages/ia.sinc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/ia.sinc b/Ghidra/Processors/x86/data/languages/ia.sinc
+index 3e9affadff..2ff770dd92 100644
+--- a/Ghidra/Processors/x86/data/languages/ia.sinc
++++ b/Ghidra/Processors/x86/data/languages/ia.sinc
+@@ -7565,7 +7565,7 @@ define pcodeop minps;
+ @endif
+ 
+ 
+-:MOVDIRI Mem,Reg32        is $(LONGMODE_OFF) & vexMode=0 & $(PRE_NO)  & byte=0x0F; byte=0x38; byte=0xF9; Mem & Reg32 ...     { *Mem = Reg32; }
++:MOVDIRI Mem,Reg32        is vexMode=0 & $(PRE_NO) & rexWprefix=0 & byte=0x0F; byte=0x38; byte=0xF9; Mem & Reg32 ...     { *Mem = Reg32; }
+ @ifdef IA64
+ :MOVDIRI Mem,Reg64        is  vexMode=0 & $(PRE_NO)        & $(REX_W) & byte=0x0F; byte=0x38; byte=0xF9; Mem & Reg64 ...     { *Mem = Reg64; }
+ @endif
+-- 
+2.45.1
+

@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Thu, 10 Dec 2026 15:19:12 +0000
+Subject: [PATCH] 10459: x86: Pack flags before saving into R11 in SYSCALL
+
+Pack flags before saving into R11 in SYSCALL
+---
+ Ghidra/Processors/x86/data/languages/ia.sinc | 10 +++++++---
+ 1 file changed, 7 insertions(+), 3 deletions(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/ia.sinc b/Ghidra/Processors/x86/data/languages/ia.sinc
+index 3e9affadff..67caf105f3 100644
+--- a/Ghidra/Processors/x86/data/languages/ia.sinc
++++ b/Ghidra/Processors/x86/data/languages/ia.sinc
+@@ -4977,9 +4977,13 @@ define pcodeop skinit;
+ @endif
+ 
+ @ifdef IA64
+-:SYSCALL            is $(LONGMODE_ON) & vexMode=0 & byte=0x0f; byte=0x05                     {
+-                                                                  RCX = inst_next; R11 = rflags;
+-                                                                  syscall(); }
++:SYSCALL            is $(LONGMODE_ON) & vexMode=0 & byte=0x0f; byte=0x05 {
++  RCX = inst_next;
++  packflags(rflags);
++  packeflags(rflags);
++  R11 = rflags;
++  syscall();
++}
+ @endif
+ 
+ 
+-- 
+2.45.1
+

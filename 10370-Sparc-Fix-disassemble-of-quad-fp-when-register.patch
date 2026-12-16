@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 1 Dec 2026 15:42:27 +0000
+Subject: [PATCH] 10370: Sparc: Fix disassemble of quad fp when register >= f32
+
+Fix dissassemble of f32+
+---
+ Ghidra/Processors/Sparc/data/languages/SparcV9.sinc | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc b/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc
+index 6891cb1af8..6daf95b55a 100644
+--- a/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc
++++ b/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc
+@@ -1213,8 +1213,8 @@ attach variables [fdrd fdrs1 fdrs2 ] [ fd0  fd32 fd2  fd34 fd4  fd36 fd6  fd38
+                                        fd16 fd48 fd18 fd50 fd20 fd52 fd22 fd54
+                                        fd24 fd56 fd26 fd58 fd28 fd60 fd30 fd62 ];
+                                        
+-attach variables [fqrd fqrs1 fqrs2 ] [ fq0  _ fq32 _ fq4  _ fq36 _ fq8  _ fq40 _ fq12 _ fq44
+-                                       _ fq16 _ fq48 _ fq20 _ fq52 _ fq24 _ fq56 _ fq28 _ fq60 _];
++attach variables [fqrd fqrs1 fqrs2 ] [ fq0  fq32 _ _ fq4  fq36 _ _ fq8  fq40 _ _ fq12 fq44 _ _
++                                       fq16 fq48 _ _ fq20 fq52 _ _ fq24 fq56 _ _ fq28 fq60 _ _ ];
+ 
+ define pcodeop ld;
+ define pcodeop ldd;
+-- 
+2.45.1
+

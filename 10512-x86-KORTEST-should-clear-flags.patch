@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 15 Dec 2026 04:19:55 +0000
+Subject: [PATCH] 10512: x86: KORTEST should clear flags
+
+KORTEST should clear flags
+---
+ .../x86/data/languages/avx512_manual.sinc        | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/Ghidra/Processors/x86/data/languages/avx512_manual.sinc b/Ghidra/Processors/x86/data/languages/avx512_manual.sinc
+index 80501bb757..b49b507e2b 100644
+--- a/Ghidra/Processors/x86/data/languages/avx512_manual.sinc
++++ b/Ghidra/Processors/x86/data/languages/avx512_manual.sinc
+@@ -245,6 +245,10 @@
+ 	local tmp:2 = KReg_reg[0,16] | KReg_rm[0,16];
+ 	ZF = (tmp == 0);
+ 	CF = (tmp == 0xffff);
++	AF = 0;
++	OF = 0;
++	PF = 0;
++	SF = 0;
+ }
+ 
+ # KORTESTW/KORTESTB/KORTESTQ/KORTESTD 3-503 PAGE 1073 LINE 56387
+@@ -253,6 +257,10 @@
+ 	local tmp:1 = KReg_reg[0,8] | KReg_rm[0,8];
+ 	ZF = (tmp == 0);
+ 	CF = (tmp == 0xff);
++	AF = 0;
++	OF = 0;
++	PF = 0;
++	SF = 0;
+ }
+ 
+ # KORTESTW/KORTESTB/KORTESTQ/KORTESTD 3-503 PAGE 1073 LINE 56389
+@@ -261,6 +269,10 @@
+ 	local tmp:8 = KReg_reg[0,64] | KReg_rm[0,64];
+ 	ZF = (tmp == 0);
+ 	CF = (tmp == 0xffffffffffffffff);
++	AF = 0;
++	OF = 0;
++	PF = 0;
++	SF = 0;
+ }
+ 
+ # KORTESTW/KORTESTB/KORTESTQ/KORTESTD 3-503 PAGE 1073 LINE 56391
+@@ -269,6 +281,10 @@
+ 	local tmp:4 = KReg_reg[0,32] | KReg_rm[0,32];
+ 	ZF = (tmp == 0);
+ 	CF = (tmp == 0xffffffff);
++	AF = 0;
++	OF = 0;
++	PF = 0;
++	SF = 0;
+ }
+ 
+ # KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD 3-505 PAGE 1075 LINE 56481
+-- 
+2.45.1
+

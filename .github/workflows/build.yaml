@@ -43,31 +43,31 @@ jobs:
            cd ghidra
            for f in /home/runner/work/ghidra-staging/ghidra-staging/*.patch; do
              echo "APPLYING: $f"
-             if [ "$(basename "$f")" = "3903-adds-getOriginalBytes-function-to-flat-API.patch" ]; then
+             if [ "$(basename "$f")" = "03903-adds-getOriginalBytes-function-to-flat-API.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "9556-Add-data-type-conflict-resolution-option-to-Ver.patch" ]; then
+             if [ "$(basename "$f")" = "09556-Add-data-type-conflict-resolution-option-to-Ver.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "9127-fix-stabilize-recursive-typedef-resolution-in-c.patch" ]; then
+             if [ "$(basename "$f")" = "09127-fix-stabilize-recursive-typedef-resolution-in-c.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "4103-WebAssembly-support.patch" ]; then
+             if [ "$(basename "$f")" = "04103-WebAssembly-support.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "3331-Updates-to-assist-with-REing-16-bit-Windows-app.patch" ]; then
+             if [ "$(basename "$f")" = "03331-Updates-to-assist-with-REing-16-bit-Windows-app.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "7308-PCode-Add-edge-label-information-to-XML-encodin.patch" ]; then
+             if [ "$(basename "$f")" = "07308-PCode-Add-edge-label-information-to-XML-encodin.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "9522-9450-Add-cspec-driven-mechanism-for-fusing-spli.patch" ]; then
+             if [ "$(basename "$f")" = "09522-9450-Add-cspec-driven-mechanism-for-fusing-spli.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "2727-Proper-C-Parser-GhidraClangPoweredParse.patch" ]; then
+             if [ "$(basename "$f")" = "02727-Proper-C-Parser-GhidraClangPoweredParse.patch" ]; then
                continue
              fi
-             if [ "$(basename "$f")" = "8957-proof-of-concept-reorganize-windows-spaces-by-t.patch" ]; then
+             if [ "$(basename "$f")" = "08957-proof-of-concept-reorganize-windows-spaces-by-t.patch" ]; then
                continue
              fi
              if [ "$(basename "$f")" = "01409-Implement-decimal-format-modifier-in-Sleigh-fi.patch" ]; then
@@ -79,12 +79,33 @@ jobs:
              if [ "$(basename "$f")" = "10252-ARM-set-the-carry-flag-for-unordered-VCMP-VCMP.patch" ]; then
                continue
              fi
-
-             if [ "$(basename "$f")" = "9574-Refuse-comments-at-unbacked-addressess.patch" ]; then
+             if [ "$(basename "$f")" = "01791-433-Corrected-Sleigh-documentation-on-attach-n.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "03137-Include-cspec-docs-in-build.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09929-Clarify-address-space-size-wordsize-errors-and.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "04382-Migrate-Guava-Predicate-and-Iterator-usage-to-.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "06441-AArch64-fix-fmlsl-and-fmlal-float-arithmetic.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "06444-AArch64-fix-fmlal2-and-fmlsl2-register-offsets.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "06522-x86-Use-longMode-context-bit-instead-of-bit64-.patch" ]; then
                continue
              fi
 
-             if [ "$(basename "$f")" = "7502-Resolve-branches-injected-by-callfixups-and-oth.patch" ]; then
+             if [ "$(basename "$f")" = "09574-Refuse-comments-at-unbacked-addressess.patch" ]; then
+               continue
+             fi
+
+             if [ "$(basename "$f")" = "07502-Resolve-branches-injected-by-callfixups-and-oth.patch" ]; then
                continue
              fi
 

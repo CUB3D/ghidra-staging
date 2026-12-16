@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Wed, 9 Dec 2026 00:55:41 +0000
+Subject: [PATCH] 10436: x86: Fix AX calculation in AAA
+
+Fix AX calculation in AAA
+---
+ Ghidra/Processors/x86/data/languages/ia.sinc | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/ia.sinc b/Ghidra/Processors/x86/data/languages/ia.sinc
+index 3e9affadff..4205f4eadb 100644
+--- a/Ghidra/Processors/x86/data/languages/ia.sinc
++++ b/Ghidra/Processors/x86/data/languages/ia.sinc
+@@ -2492,10 +2492,10 @@ Suffix3D: imm8        is imm8 [ suffix3D=imm8; ] { }
+ # See 'lockable.sinc' file for instructions that are lockable
+ with : lockprefx=0 {
+ 
+-:AAA			is vexMode=0 & bit64=0 & byte=0x37		{ local car = ((AL & 0xf) > 9) | AF; AL = (AL+6*car)&0xf; AH=AH+car; CF=car; AF=car; }
++:AAA			is vexMode=0 & bit64=0 & byte=0x37		{ local car = ((AL & 0xf) > 9) | AF; AX = AX + 0x106*zext(car); AL = AL & 0xf; CF=car; AF=car; }
+ :AAD imm8		is vexMode=0 & bit64=0 & byte=0xd5; imm8	{ AL = AL + imm8*AH; AH=0; resultflags(AL); }
+ :AAM imm8		is vexMode=0 & bit64=0 & byte=0xd4; imm8	{ AH = AL/imm8; AL = AL % imm8; resultflags(AL); }
+-:AAS			is vexMode=0 & bit64=0 & byte=0x3f		{ local car = ((AL & 0xf) > 9) | AF; AL = (AL-6*car)&0xf; AH=AH-car; CF=car; AF=car; }
++:AAS			is vexMode=0 & bit64=0 & byte=0x3f		{ local car = ((AL & 0xf) > 9) | AF; AX = AX - 0x106*zext(car); AL = AL & 0xf; CF=car; AF=car; }
+ 
+ # See 'lockable.sinc' for memory destination, lockable variants
+ :ADC AL,imm8		is vexMode=0 & byte=0x14; AL & imm8						{ addCarryFlags( AL, imm8:1 ); resultflags( AL ); }
+-- 
+2.45.1
+

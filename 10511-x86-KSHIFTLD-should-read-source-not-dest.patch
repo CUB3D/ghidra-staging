@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 15 Dec 2026 04:03:39 +0000
+Subject: [PATCH] 10511: x86: KSHIFTLD should read source not dest
+
+KSHIFTLD should read KReg_rm not KReg_reg
+---
+ Ghidra/Processors/x86/data/languages/avx512_manual.sinc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/avx512_manual.sinc b/Ghidra/Processors/x86/data/languages/avx512_manual.sinc
+index 80501bb757..d74580eab2 100644
+--- a/Ghidra/Processors/x86/data/languages/avx512_manual.sinc
++++ b/Ghidra/Processors/x86/data/languages/avx512_manual.sinc
+@@ -295,7 +295,7 @@
+ # KSHIFTLW/KSHIFTLB/KSHIFTLQ/KSHIFTLD 3-505 PAGE 1075 LINE 56487
+ :KSHIFTLD KReg_reg, KReg_rm, imm8 is $(VEX_NONE) & $(VEX_L128) & $(VEX_PRE_66) & $(VEX_0F3A) & $(VEX_W0); byte=0x33; KReg_reg & KReg_rm; imm8
+ {
+-	local tmp:4 = KReg_reg[0,32] << imm8:1;
++	local tmp:4 = KReg_rm[0,32] << imm8:1;
+ 	KReg_reg = zext(tmp);
+ }
+ 
+-- 
+2.45.1
+

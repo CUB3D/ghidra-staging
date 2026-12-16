@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 24 Nov 2026 16:52:39 +0000
+Subject: [PATCH] 10297: Loongarch: Fix impl of bytepick.w/d
+
+Fix impl ofr bytepick.w/d
+---
+ .../Loongarch/data/languages/loongarch32_instructions.sinc  | 6 ++----
+ .../Loongarch/data/languages/loongarch64_instructions.sinc  | 5 +----
+ 2 files changed, 3 insertions(+), 8 deletions(-)
+
+diff --git a/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc b/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc
+index 5d18bee31d..0efa606bc7 100644
+--- a/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc
++++ b/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc
+@@ -902,10 +902,8 @@
+ #0x00080000	0xfffe0000	r0:5,r5:5,r10:5,u15:2	['reg0_5_s0', 'reg5_5_s0', 'reg10_5_s0', 'imm15_2_s0']
+ :bytepick.w RD, RJ32src, RK32src, imm15_2  is op17_31=0x4 & RD & RJ32src & RK32src & imm15_2 {
+ 	local bitstop:1 = 8 * (4 - imm15_2);
+-	local mask:4 = (1 <<  bitstop) - 1;
+-	local tmp_hi:4 = RK32src & ~mask;
+-	local tmp_lo:4 = (RJ32src & (mask << (32-bitstop)) >> (32-bitstop));
+-	RD = sext(tmp_hi + tmp_lo);
++	local tmp:4 = (RK32src << (32 - bitstop)) | (RJ32src >> bitstop);
++	RD = sext(tmp);
+ }
+ 
+ define pcodeop crc.w.b.w;
+diff --git a/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc b/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc
+index cea0d59596..ae34d84888 100644
+--- a/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc
++++ b/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc
+@@ -640,10 +640,7 @@ define pcodeop bytepick.d;
+ #0x000c0000	0xfffc0000	r0:5,r5:5,r10:5,u15:3	['reg0_5_s0', 'reg5_5_s0', 'reg10_5_s0', 'imm15_3_s0']
+ :bytepick.d RD, RJsrc, RKsrc, imm15_3 is op18_31=0x3 & RD & RJsrc & RKsrc & imm15_3 {
+ 	local bitstop:1 = 8 * (8 - imm15_3);
+-	local mask:8 = (1 <<  bitstop) - 1;
+-	local tmp_hi:8 = RKsrc & ~mask;
+-	local tmp_lo:8 = (RJsrc & (mask << (64-bitstop)) >> (64-bitstop));
+-	RD = tmp_hi + tmp_lo;
++	RD = (RKsrc << (64 - bitstop)) | (RJsrc >> bitstop);
+ }
+ 
+ define pcodeop crc.w.d.w;
+-- 
+2.45.1
+

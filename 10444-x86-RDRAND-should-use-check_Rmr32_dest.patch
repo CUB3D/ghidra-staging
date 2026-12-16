@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Wed, 9 Dec 2026 20:14:46 +0000
+Subject: [PATCH] 10444: x86: RDRAND should use check_Rmr32_dest
+
+RDRAND should  use check_Rmr32
+---
+ Ghidra/Processors/x86/data/languages/rdrand.sinc | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/rdrand.sinc b/Ghidra/Processors/x86/data/languages/rdrand.sinc
+index 3372e900d1..d418b368a9 100644
+--- a/Ghidra/Processors/x86/data/languages/rdrand.sinc
++++ b/Ghidra/Processors/x86/data/languages/rdrand.sinc
+@@ -12,12 +12,12 @@ macro rdflags(){
+ 	rdflags();
+ 	
+ }
+-:RDRAND Rmr32     is vexMode=0 & opsize=1 & byte=0x0f; byte=0xC7; mod=3 & Rmr32 & check_Reg32_dest & reg_opcode=6 
++:RDRAND Rmr32     is vexMode=0 & opsize=1 & byte=0x0f; byte=0xC7; mod=3 & Rmr32 & check_Rmr32_dest & reg_opcode=6
+ { 
+ 	Rmr32 = rdrand(); 
+ 	CF=rdrandIsValid();
+ 	rdflags();
+-	build check_Reg32_dest;
++	build check_Rmr32_dest;
+ }
+ @ifdef IA64
+ :RDRAND Rmr64     is $(LONGMODE_ON) & vexMode=0 & opsize=2 & $(REX_W) & byte=0x0f; byte=0xC7; mod=3 & Rmr64 & reg_opcode=6 
+-- 
+2.45.1
+

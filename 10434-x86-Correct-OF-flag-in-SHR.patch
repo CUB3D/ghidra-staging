@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Wed, 9 Dec 2026 00:15:41 +0000
+Subject: [PATCH] 10434: x86: Correct OF flag in SHR
+
+Correct OF flag in SHR
+---
+ Ghidra/Processors/x86/data/languages/ia.sinc | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/ia.sinc b/Ghidra/Processors/x86/data/languages/ia.sinc
+index 3e9affadff..8f56e3c719 100644
+--- a/Ghidra/Processors/x86/data/languages/ia.sinc
++++ b/Ghidra/Processors/x86/data/languages/ia.sinc
+@@ -2211,12 +2211,12 @@ macro sarflags(op1,result,count) {
+ 
+ macro shrflags(op1,result,count) {
+  conditionalAssign(CF, count==0, CF, ( (op1 >> (count - 1)) & 1 ) != 0 );
+- conditionalAssign(OF, count==1, 0, (op1 s< 0)); 
++ conditionalAssign(OF, count==1, (op1 s< 0), OF);
+ }
+ 
+ macro shrdflags(op1,result,count) {
+  conditionalAssign(CF, count==0, CF, ( (op1 >> (count - 1)) & 1 ) != 0 );
+- conditionalAssign(OF, count==1, 0, ((op1 s< 0) ^ (result s< 0))); 
++ conditionalAssign(OF, count==1, ((op1 s< 0) ^ (result s< 0)), OF);
+ }
+ 
+ macro fdec() {
+-- 
+2.45.1
+

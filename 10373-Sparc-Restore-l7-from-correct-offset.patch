@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 1 Dec 2026 17:41:49 +0000
+Subject: [PATCH] 10373: Sparc: Restore l7 from correct offset
+
+Restore l7 from correct offset
+---
+ Ghidra/Processors/Sparc/data/languages/SparcV9.sinc | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc b/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc
+index 6891cb1af8..b003435f8e 100644
+--- a/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc
++++ b/Ghidra/Processors/Sparc/data/languages/SparcV9.sinc
+@@ -333,7 +333,7 @@ if (DECOMPILE_MODE) goto <skip_rotate>;
+ 	l4 = *[register]:$(SIZE) ((&w010) + ((CWP:4*$(REGWINSZ)+4+$(LOCALOFF))*$(SIZE)));
+ 	l5 = *[register]:$(SIZE) ((&w010) + ((CWP:4*$(REGWINSZ)+5+$(LOCALOFF))*$(SIZE)));
+ 	l6 = *[register]:$(SIZE) ((&w010) + ((CWP:4*$(REGWINSZ)+6+$(LOCALOFF))*$(SIZE)));
+-	l7 = *[register]:$(SIZE) ((&w010) + ((CWP:4*$(REGWINSZ)+6+$(LOCALOFF))*$(SIZE)));
++	l7 = *[register]:$(SIZE) ((&w010) + ((CWP:4*$(REGWINSZ)+7+$(LOCALOFF))*$(SIZE)));
+ 
+ <skip_rotate>
+ }
+-- 
+2.45.1
+

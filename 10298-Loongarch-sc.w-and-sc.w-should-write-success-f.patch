@@ -1,0 +1,52 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 24 Nov 2026 17:18:48 +0000
+Subject: [PATCH] 10298: Loongarch: sc.w and sc.w should write success flag
+ into rd
+
+sc.w and sc.w should write success flag into rd
+---
+ .../Loongarch/data/languages/loongarch32_instructions.sinc       | 1 +
+ .../Loongarch/data/languages/loongarch64_instructions.sinc       | 1 +
+ Ghidra/Processors/Loongarch/data/languages/loongarch_main.sinc   | 1 +
+ 3 files changed, 3 insertions(+)
+
+diff --git a/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc b/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc
+index 5d18bee31d..860d7494c7 100644
+--- a/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc
++++ b/Ghidra/Processors/Loongarch/data/languages/loongarch32_instructions.sinc
+@@ -689,6 +689,7 @@
+ #0x21000000	0xff000000	r0:5,r5:5,so10:14<<2	['reg0_5_s0', 'reg5_5_s0', 'soffs10_14_s0']
+ :sc.w  RD, ldstptr_addr        is op24_31=0x21 & RD & ldstptr_addr {
+ 	*[ram]:4 ldstptr_addr = RD:4;
++	RD = check_llbit();
+ }
+ 
+ 
+diff --git a/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc b/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc
+index cea0d59596..2a01e9a4a7 100644
+--- a/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc
++++ b/Ghidra/Processors/Loongarch/data/languages/loongarch64_instructions.sinc
+@@ -284,6 +284,7 @@
+ #0x23000000	0xff000000	r0:5,r5:5,so10:14<<2	['reg0_5_s0', 'reg5_5_s0', 'soffs10_14_s0']
+ :sc.d  RD, ldstptr_addr               is op24_31=0x23 & RD & ldstptr_addr {
+ 	*[ram]:8 ldstptr_addr = RD;
++	RD = check_llbit();
+ }
+ 
+ 
+diff --git a/Ghidra/Processors/Loongarch/data/languages/loongarch_main.sinc b/Ghidra/Processors/Loongarch/data/languages/loongarch_main.sinc
+index 1827d43817..a3cbe0a0c8 100644
+--- a/Ghidra/Processors/Loongarch/data/languages/loongarch_main.sinc
++++ b/Ghidra/Processors/Loongarch/data/languages/loongarch_main.sinc
+@@ -472,6 +472,7 @@ simm52i: immed  is simm10_12 [immed = simm10_12 << 52; ] { export *[const]:$(REG
+ # general pcodeops
+ define pcodeop break;
+ define pcodeop cpucfg;
++define pcodeop check_llbit;
+ 
+ define pcodeop addr_bound_exception;
+ define pcodeop bound_check_exception;
+-- 
+2.45.1
+

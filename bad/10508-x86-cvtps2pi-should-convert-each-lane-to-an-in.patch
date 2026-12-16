@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 15 Dec 2026 01:47:06 +0000
+Subject: [PATCH] 10508: x86: cvtps2pi should convert each lane to an integer
+
+cvtps2pi needs to convert float to int
+---
+ Ghidra/Processors/x86/data/languages/ia.sinc | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/Ghidra/Processors/x86/data/languages/ia.sinc b/Ghidra/Processors/x86/data/languages/ia.sinc
+index 039bcad1d5..aa94dd8a29 100644
+--- a/Ghidra/Processors/x86/data/languages/ia.sinc
++++ b/Ghidra/Processors/x86/data/languages/ia.sinc
+@@ -7104,15 +7104,15 @@ CMPSS_OPERAND: ", "^imm8 is imm8   { }
+ :CVTPS2PI     mmxreg, m64         is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x2D; mmxreg ... & m64
+ {
+   local m:8 = m64;
+-  mmxreg[0,32] = round(m[0,32]);
+-  mmxreg[32,32] = round(m[32,32]);
++  mmxreg[0,32] = trunc(round(m[0,32]));
++  mmxreg[32,32] = trunc(round(m[32,32]));
+   FPUTagWord = 0x0000;         
+ }
+ 
+ :CVTPS2PI     mmxreg1, XmmReg2    is vexMode=0 &  mandover=0 & byte=0x0F; byte=0x2D; xmmmod=3 & mmxreg1 & XmmReg2
+ {
+-  mmxreg1[0,32] = round(XmmReg2[0,32]);
+-  mmxreg1[32,32] = round(XmmReg2[32,32]);
++  mmxreg1[0,32] = trunc(round(XmmReg2[0,32]));
++  mmxreg1[32,32] = trunc(round(XmmReg2[32,32]));
+   FPUTagWord = 0x0000;         
+ }
+ 
+-- 
+2.45.1
+

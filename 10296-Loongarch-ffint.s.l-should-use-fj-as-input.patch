@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: CUB3D <callumthom11@gmail.com>
+Date: Tue, 24 Nov 2026 14:10:25 +0000
+Subject: [PATCH] 10296: Loongarch: ffint.s.l should use fj as input
+
+ffint.s.l should use fj as input
+---
+ .../Processors/Loongarch/data/languages/loongarch_float.sinc  | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/Ghidra/Processors/Loongarch/data/languages/loongarch_float.sinc b/Ghidra/Processors/Loongarch/data/languages/loongarch_float.sinc
+index 14e29b7b26..f6e0a12d9b 100644
+--- a/Ghidra/Processors/Loongarch/data/languages/loongarch_float.sinc
++++ b/Ghidra/Processors/Loongarch/data/languages/loongarch_float.sinc
+@@ -375,8 +375,8 @@ define pcodeop uncertain_fcsr;
+ 
+ #la-fp-s.txt ffint.s.l mask=0x011d1800	
+ #0x011d1800	0xfffffc00	f0:5,f5:5	['freg0_5_s0', 'freg5_5_s0']
+-:ffint.s.l  frD, drD                  is op10_31=0x4746 & frD & drD {
+-	frD = int2float(drD);
++:ffint.s.l  frD, drJ                  is op10_31=0x4746 & frD & drJ {
++	frD = int2float(drJ);
+ }
+ 
+ 
+-- 
+2.45.1
+
