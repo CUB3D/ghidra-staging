@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Meow <mdev73677@gmail.com>
+Date: Tue, 18 Aug 2026 23:59:32 +0200
+Subject: [PATCH] 09523: decompiler: enable compiler options hardening for C
+ and C++
+
+Compiler Options Hardening for C++
+---
+ Ghidra/Features/Decompiler/buildNatives.gradle | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/Ghidra/Features/Decompiler/buildNatives.gradle b/Ghidra/Features/Decompiler/buildNatives.gradle
+index a35f216f25..b63e4ba539 100644
+--- a/Ghidra/Features/Decompiler/buildNatives.gradle
++++ b/Ghidra/Features/Decompiler/buildNatives.gradle
+@@ -265,6 +265,14 @@ def getOptFlags(NativeBinarySpec b) {
+ 	if (project.hasProperty('lto')) {
+ 		optFlags += "-flto"
+ 	}
++	if (project.hasProperty('hardening')) {
++		optFlags += "-fstack-protector-strong"
++		optFlags += "-fstack-clash-protection"
++		optFlags += "-fPIE"
++		optFlags += "-Wl,-z,relro"
++		optFlags += "-Wl,-z,now"
++		optFlags += "-pie"
++	}
+ 	b.cppCompiler.args.addAll optFlags
+ 	b.cCompiler.args.addAll optFlags
+ 	b.linker.args.addAll optFlags
+@@ -301,6 +309,7 @@ def checkSleighFlags(NativeBinarySpec b) {
+  * -PdecompTest Build decomp_test_dbg
+  * -Plto	Enable Link Time Optimization (not for debug interfaces (-Pcli), disable on Windows with -Pnolto)
+  * -Popt	Build optimized with GCC / Clang (disable on Windows with -Pnoopt)
++ * -Phardening
+  * -PsysZlib	Build against system zlib (ignored for Windows)
+  * -PsharedBfd	Link against a shared libbfd
+  */
+-- 
+2.45.1
+

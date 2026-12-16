@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sankur Kundu <sankur.kundu.tw@gmail.com>
+Date: Sat, 21 Nov 2026 13:00:19 +0000
+Subject: [PATCH] 10254: Rust demangler: print V0 integer constants as unsigned
+
+HexNibbles.tryParseUInt() returns the value in a Java long, and
+printConstUint() printed it with print(long), so a const generic
+value with the top bit set came out negative: u64::MAX
+(_RIC0Kyffffffffffffffff_E) demangled as ::<-1u64>, and i64::MIN
+(_RIC0Kxn8000000000000000_E) as ::<--9223372036854775808i64>, since the
+minus sign is printed before the magnitude.
+
+Print the value with Long.toUnsignedString(), as rustc-demangle does
+with its u64 value.
+---
+ .../core/analysis/rust/demangler/RustDemanglerV0.java    | 3 ++-
+ .../analysis/rust/demangler/RustDemanglerV0Test.java     | 9 +++++++++
+ 2 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/Ghidra/Features/Rust/src/main/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0.java b/Ghidra/Features/Rust/src/main/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0.java
+index c1db925dff..0c8cf3bce1 100644
+--- a/Ghidra/Features/Rust/src/main/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0.java
++++ b/Ghidra/Features/Rust/src/main/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0.java
+@@ -964,7 +964,8 @@ public final class RustDemanglerV0 {
+ 			HexNibbles hex = parser.hexNibbles();
+ 			Long value = hex.tryParseUInt();
+ 			if (value != null) {
+-				print(value);
++				// the value is unsigned: values with the top bit set must not print as negative
++				print(Long.toUnsignedString(value));
+ 			}
+ 			else {
+ 				print("0x");
+diff --git a/Ghidra/Features/Rust/src/test/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0Test.java b/Ghidra/Features/Rust/src/test/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0Test.java
+index 16eadae783..3834d33ea4 100644
+--- a/Ghidra/Features/Rust/src/test/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0Test.java
++++ b/Ghidra/Features/Rust/src/test/java/ghidra/app/plugin/core/analysis/rust/demangler/RustDemanglerV0Test.java
+@@ -151,6 +151,15 @@ public class RustDemanglerV0Test {
+ 		assertConst("c2202_", "'\u2202'", null);
+ 	}
+ 
++	@Test
++	public void demangleConstIntegersWithTopBitSet() {
++		assertConst("yffffffffffffffff_", "18446744073709551615", "18446744073709551615u64");
++		assertConst("j8000000000000000_", "9223372036854775808", "9223372036854775808usize");
++		assertConst("offffffffffffffff_", "18446744073709551615", "18446744073709551615u128");
++		assertConst("xn8000000000000000_", "-9223372036854775808", "-9223372036854775808i64");
++		assertConst("nn8000000000000000_", "-9223372036854775808", "-9223372036854775808i128");
++	}
++
+ 	@Test
+ 	public void upstream_demangleConstStr() {
+ 		assertConst("e616263_", "{*\"abc\"}", null);
+-- 
+2.45.1
+
