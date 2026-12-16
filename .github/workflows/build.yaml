@@ -157,6 +157,54 @@ jobs:
              if [ "$(basename "$f")" = "09772-fix-dwarf-Recover-register-and-frame-relative-.patch" ]; then
                continue
              fi
+             if [ "$(basename "$f")" = "08629-Decompiler-Add-RuleImpliedBool-cleanup-rule.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09425-Use-intrinsics-for-some-XMM-instructions.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09711-Add-0x106-to-AX-in-AAA-so-a-low-byte-carry-upd.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09774-Clean-up-PyGhidra-analysis-listeners-and-prese.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09775-Preserve-ByteProviderInputStream-read-and-skip.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09907-Parse-extended-Objective-C-block-type-encoding.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09917-Propagate-explicitly-proven-value-domains-with.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09943-PDB-prevent-MultiphaseDataTypeResolver-liveloc.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09977-Apply-R_X86_64_PC64-ELF-relocations.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09990-Objective-C-Message-Analyzer-decompile-each-ms.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "10069-M16C-60-fix-base-8-16-An-bit-instruction-addre.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "10099-Function-editor-rename-parameters-in-two-passe.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "10120-fix-pyghidra-fix-infinite-recusion-in-find_spe.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "10159-Use-x-instead-of-x-1-in-AARCH64-and-MSP430X.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "10188-NE-read-a-segment-length-of-0-with-file-data-a.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "10189-Fix-8-byte-over-read-in-LZFSE-FSE-input-flush.patch" ]; then
+               continue
+             fi
 
              if [ "$(basename "$f")" = "09574-Refuse-comments-at-unbacked-addressess.patch" ]; then
                continue
