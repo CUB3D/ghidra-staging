@@ -205,6 +205,9 @@ jobs:
              if [ "$(basename "$f")" = "10189-Fix-8-byte-over-read-in-LZFSE-FSE-input-flush.patch" ]; then
                continue
              fi
+             if [ "$(basename "$f")" = "09840-Set-corresponding-x87-high-bits-on-MMX-registe.patch" ]; then
+               continue
+             fi
 
              if [ "$(basename "$f")" = "09574-Refuse-comments-at-unbacked-addressess.patch" ]; then
                continue
