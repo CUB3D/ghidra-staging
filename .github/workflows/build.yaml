@@ -100,6 +100,63 @@ jobs:
              if [ "$(basename "$f")" = "06522-x86-Use-longMode-context-bit-instead-of-bit64-.patch" ]; then
                continue
              fi
+             if [ "$(basename "$f")" = "04598-Decompiler-docs-Specify-DocBook-XSL-Stylesheet.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "05950-Add-cpp-decompiler-include-dir.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "06559-x86-Allow-RIP-relative-address-for-LEA-instruc.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "06568-AArch32-Thumb32-missing-carry-CY-flag-update-w.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "06785-MSP430-and-MSP430X-fixes.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "07228-FunctionID-Add-option-to-disable-namespace-str.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "08026-Improve-ubfx-lifting-in-32-bit-ARM.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "08521-Fix-x86-real-mode-CS-calculation-8521.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "08608-Fix-links-to-Sleigh-docs.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09078-Decompiler-add-and-use-new-BITREV-and-TZCOUNT-.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09096-fix-bump-binutils-from-2.41-to-2.44-to-fix-gcc.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09099-Sleigh-AARCH64-Use-literal-0-instead-of-xzr.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09437-9434-Fix-LoongArch-bit-field-insertion-semanti.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09438-9434-Fix-LoongArch-halfword-reversal-semantics.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09587-AARCH64-Fix-scalar-FMIN-FMAX-FMAXNM-lifting-wh.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09627-Set-AAM-and-AAD-flags-from-AL-instead-of-AX.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09703-x86-Read-CS-in-real-mode-instead-of-computing-.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09712-Subtract-0x106-from-AX-in-AAS-so-a-low-byte-bo.patch" ]; then
+               continue
+             fi
+             if [ "$(basename "$f")" = "09772-fix-dwarf-Recover-register-and-frame-relative-.patch" ]; then
+               continue
+             fi
 
              if [ "$(basename "$f")" = "09574-Refuse-comments-at-unbacked-addressess.patch" ]; then
                continue
